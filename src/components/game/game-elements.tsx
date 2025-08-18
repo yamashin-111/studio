@@ -3,6 +3,7 @@
 
 import { Heart, Sword } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import Image from "next/image";
 
 export const PLAYER_SIZE = 40;
 export const ENEMY_SIZE = 40;
@@ -13,18 +14,27 @@ type Position = { x: number; y: number };
 
 export const Player = ({ pos, isAttacking }: { pos: Position; isAttacking: boolean }) => (
   <div
-    className="absolute bg-blue-500 rounded-md transition-all duration-100"
+    className="absolute transition-all duration-100"
     style={{
       left: pos.x,
       top: pos.y,
       width: PLAYER_SIZE,
       height: PLAYER_SIZE,
       transform: isAttacking ? 'scale(1.1)' : 'scale(1)',
-      boxShadow: isAttacking ? '0 0 15px 5px rgba(255, 255, 0, 0.7)' : 'none',
       zIndex: 10,
     }}
     aria-label="Player Character"
   >
+    <Image
+        src="/images/frame_003.png"
+        alt="Player"
+        width={PLAYER_SIZE}
+        height={PLAYER_SIZE}
+        className="rounded-md"
+        style={{
+            boxShadow: isAttacking ? '0 0 15px 5px rgba(255, 255, 0, 0.7)' : 'none',
+        }}
+    />
     {isAttacking && (
       <div 
         className="absolute inset-0 flex items-center justify-center animate-ping"
