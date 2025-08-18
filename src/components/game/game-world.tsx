@@ -1,0 +1,152 @@
+
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
+import { Card } from "@/components/ui/card";
+import { 
+  Player, 
+  EnemyCharacter, 
+  HUD, 
+  PLAYER_SIZE, 
+  ENEMY_SIZE, 
+  PLAYER_MAX_HEALTH, 
+  ENEMY_MAX_HEALTH 
+} from "./game-elements";
+
+// Constants
+const PLAYER_SPEED = 4;
+const ATTACK_DURATION = 200;
+const ATTACK_COOLDOWN = 500;
+const ATTACK_RANGE = 60;
+const PLAYER_DAMAGE = 25;
+
+// Types
+type Position = { x: number; y: number };
+type EnemyState = { id: number; pos: Position; health: number };
+
+export function GameWorld() {
+  const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
+  const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
+  const [enemies, setEnemies] = useState<EnemyState[]>([
+    { id: 1, pos: { x: 300, y: 200 }, health: ENEMY_MAX_HEALTH },
+    { id: 2, pos: { x: 500, y: 400 }, health: ENEMY_MAX_HEALTH },
+    { id: 3, pos: { x: 100, y: 300 }, health: ENEMY_MAX_HEALTH },
+  ]);
+  const [isAttacking, setIsAttacking] = useState(false);
+  const [gameWon, setGameWon] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  
+  const keysPressed = useRef<{ [key: string]: boolean }>({});
+  const lastAttackTime = useRef(0);
+  const gameAreaRef = useRef<HTMLDivElement>(null);
+  const animationFrameId = useRef<number>();
+
+  const attack = useCallback(() => {
+    if (isAttacking) return;
+    const now = Date.now();
+    if (now - lastAttackTime.current < ATTACK_COOLDOWN) return;
+
+    lastAttackTime.current = now;
+    setIsAttacking(true);
+
+    setEnemies(currentEnemies => {
+      const damagedEnemies = currentEnemies.map(enemy => {
+        const distance = Math.sqrt(
+          Math.pow((playerPos.x + PLAYER_SIZE / 2) - (enemy.pos.x + ENEMY_SIZE / 2), 2) + 
+          Math.pow((playerPos.y + PLAYER_SIZE / 2) - (enemy.pos.y + ENEMY_SIZE / 2), 2)
+        );
+
+        if (distance < ATTACK_RANGE) {
+          return { ...enemy, health: Math.max(0, enemy.health - PLAYER_DAMAGE) };
+        }
+        return enemy;
+      });
+      const remainingEnemies = damagedEnemies.filter(e => e.health > 0);
+      if (remainingEnemies.length === 0) {
+        setGameWon(true);
+      }
+      return remainingEnemies;
+    });
+
+    setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
+  }, [playerPos, isAttacking]);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.repeat || gameOver || gameWon) return;
+    keysPressed.current[e.key.toLowerCase()] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      attack();
+    }
+  }, [attack, gameOver, gameWon]);
+
+  const handleKeyUp = useCallback((e: KeyboardEvent) => {
+    keysPressed.current[e.key.toLowerCase()] = false;
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    const gameLoop = () => {
+      if (gameWon || gameOver) {
+        if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+        return;
+      }
+
+      setPlayerPos(prevPos => {
+        let { x, y } = prevPos;
+        if (keysPressed.current['w'] || keysPressed.current['arrowup']) y -= PLAYER_SPEED;
+        if (keysPressed.current['s'] || keysPressed.current['arrowdown']) y += PLAYER_SPEED;
+        if (keysPressed.current['a'] || keysPressed.current['arrowleft']) x -= PLAYER_SPEED;
+        if (keysPressed.current['d'] || keysPressed.current['arrowright']) x += PLAYER_SPEED;
+
+        if (gameAreaRef.current) {
+            const rect = gameAreaRef.current.getBoundingClientRect();
+            x = Math.max(0, Math.min(x, rect.width - PLAYER_SIZE));
+            y = Math.max(0, Math.min(y, rect.height - PLAYER_SIZE));
+        }
+        return { x, y };
+      });
+      
+      animationFrameId.current = requestAnimationFrame(gameLoop);
+    };
+    
+    animationFrameId.current = requestAnimationFrame(gameLoop);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    };
+  }, [handleKeyDown, handleKeyUp, gameWon, gameOver]);
+
+
+  if (gameOver) {
+      return (
+          <Card className="aspect-video w-full flex items-center justify-center bg-background">
+              <h2 className="text-4xl font-bold text-destructive font-headline">Game Over</h2>
+          </Card>
+      );
+  }
+
+  return (
+    <Card className="w-full h-full shadow-lg border-accent/50">
+      <div ref={gameAreaRef} className="relative w-full aspect-video overflow-hidden bg-accent/20 rounded-lg" >
+        <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
+        <Player pos={playerPos} isAttacking={isAttacking} />
+        {enemies.map((enemy) => (
+          <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} />
+        ))}
+        <HUD health={playerHealth} />
+
+        {gameWon && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-30">
+                <h2 className="text-5xl font-bold text-white animate-pulse font-headline">You Win!</h2>
+            </div>
+        )}
+      </div>
+    </Card>
+  );
+}
