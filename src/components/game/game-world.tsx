@@ -105,43 +105,43 @@ export function GameWorld() {
         if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         return;
       }
-
-      let isMoving = false;
-      let isMovingDown = false;
-
+      
       setPlayerPos(prevPos => {
-        let { x, y } = prevPos;
+        let newPos = { ...prevPos };
         const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
         const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
         const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
 
-        if (up) { y -= PLAYER_SPEED; isMoving = true; }
-        if (down) { y += PLAYER_SPEED; isMoving = true; isMovingDown = true;}
-        if (left) { x -= PLAYER_SPEED; isMoving = true; }
-        if (right) { x += PLAYER_SPEED; isMoving = true; }
+        let isMoving = up || down || left || right;
+        let isMovingDown = down;
+
+        if (up) { newPos.y -= PLAYER_SPEED; }
+        if (down) { newPos.y += PLAYER_SPEED; }
+        if (left) { newPos.x -= PLAYER_SPEED; }
+        if (right) { newPos.x += PLAYER_SPEED; }
 
         if (gameAreaRef.current) {
             const rect = gameAreaRef.current.getBoundingClientRect();
-            x = Math.max(0, Math.min(x, rect.width - PLAYER_SIZE));
-            y = Math.max(0, Math.min(y, rect.height - PLAYER_SIZE));
+            newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
+            newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
         }
-        return { x, y };
+
+        if (isMovingDown) {
+          if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+            const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+            setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+            animationState.current.frame = nextFrame;
+            animationState.current.lastTime = timestamp;
+          }
+        } else if (isMoving) {
+          setPlayerImage(PLAYER_IDLE_IMG);
+        } else {
+          setPlayerImage(PLAYER_IDLE_IMG);
+        }
+        
+        return newPos;
       });
-      
-      if (isMovingDown) {
-        if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-          const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-          setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-          animationState.current.frame = nextFrame;
-          animationState.current.lastTime = timestamp;
-        }
-      } else if (isMoving) {
-        // Placeholder for other directions - for now, defaults to idle
-        setPlayerImage(PLAYER_IDLE_IMG);
-      } else {
-        setPlayerImage(PLAYER_IDLE_IMG);
-      }
       
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
