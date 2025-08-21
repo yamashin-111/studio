@@ -35,7 +35,7 @@ type Position = { x: number; y: number };
 type EnemyState = { id: number; pos: Position; health: number };
 
 export function GameWorld() {
-  const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
+  const playerPos = useRef<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_IMG);
   const [enemies, setEnemies] = useState<EnemyState[]>([
@@ -52,6 +52,7 @@ export function GameWorld() {
   const gameAreaRef = useRef<HTMLDivElement>(null);
   const animationFrameId = useRef<number>();
   const animationState = useRef({ frame: 0, lastTime: 0 });
+  const [, setTick] = useState({});
 
   const attack = useCallback(() => {
     if (isAttacking) return;
@@ -64,8 +65,8 @@ export function GameWorld() {
     setEnemies(currentEnemies => {
       const damagedEnemies = currentEnemies.map(enemy => {
         const distance = Math.sqrt(
-          Math.pow((playerPos.x + PLAYER_SIZE / 2) - (enemy.pos.x + ENEMY_SIZE / 2), 2) + 
-          Math.pow((playerPos.y + PLAYER_SIZE / 2) - (enemy.pos.y + ENEMY_SIZE / 2), 2)
+          Math.pow((playerPos.current.x + PLAYER_SIZE / 2) - (enemy.pos.x + ENEMY_SIZE / 2), 2) + 
+          Math.pow((playerPos.current.y + PLAYER_SIZE / 2) - (enemy.pos.y + ENEMY_SIZE / 2), 2)
         );
 
         if (distance < ATTACK_RANGE) {
@@ -81,7 +82,7 @@ export function GameWorld() {
     });
 
     setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
-  }, [playerPos, isAttacking]);
+  }, [isAttacking]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -113,44 +114,40 @@ export function GameWorld() {
         return;
       }
       
-      setPlayerPos(prevPos => {
-        let newPos = { ...prevPos };
-        const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
-        const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
-        const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
-        const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
-        
-        let isMoving = false;
-        if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; }
-        if (down) { newPos.y += PLAYER_SPEED; isMoving = true; }
-        if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; }
-        if (right) { newPos.x += PLAYER_SPEED; isMoving = true; }
-  
-        if (gameAreaRef.current) {
-            const rect = gameAreaRef.current.getBoundingClientRect();
-            newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
-            newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
-        }
+      const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
+      const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
+      const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
+      const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
+      
+      let isMoving = false;
+      if (up) { playerPos.current.y -= PLAYER_SPEED; isMoving = true; }
+      if (down) { playerPos.current.y += PLAYER_SPEED; isMoving = true; }
+      if (left) { playerPos.current.x -= PLAYER_SPEED; isMoving = true; }
+      if (right) { playerPos.current.x += PLAYER_SPEED; isMoving = true; }
 
-        if (isMoving) {
-            if (down) { // Currently only down animation is implemented
-              if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-                const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-                setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-                animationState.current.frame = nextFrame;
-                animationState.current.lastTime = timestamp;
-              }
-            } else {
-              // Placeholder for other directions
-              setPlayerImage(PLAYER_IDLE_IMG);
+      if (gameAreaRef.current) {
+          const rect = gameAreaRef.current.getBoundingClientRect();
+          playerPos.current.x = Math.max(0, Math.min(playerPos.current.x, rect.width - PLAYER_SIZE));
+          playerPos.current.y = Math.max(0, Math.min(playerPos.current.y, rect.height - PLAYER_SIZE));
+      }
+
+      if (isMoving) {
+          if (down) { // Currently only down animation is implemented
+            if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+              const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+              setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+              animationState.current.frame = nextFrame;
+              animationState.current.lastTime = timestamp;
             }
           } else {
+            // Placeholder for other directions
             setPlayerImage(PLAYER_IDLE_IMG);
           }
-        
-        return newPos;
-      });
+        } else {
+          setPlayerImage(PLAYER_IDLE_IMG);
+        }
       
+      setTick({});
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
     
@@ -174,7 +171,7 @@ export function GameWorld() {
     <Card className="w-full h-full shadow-lg border-accent/50">
       <div ref={gameAreaRef} className="relative w-full aspect-video overflow-hidden bg-accent/20 rounded-lg" >
         <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
-        <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
+        <Player pos={playerPos.current} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} />
         ))}
