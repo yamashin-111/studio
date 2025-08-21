@@ -70,7 +70,6 @@ export function GameWorld() {
   const gameAreaRef = useRef<HTMLDivElement>(null);
   const animationState = useRef({ frame: 0, lastTime: 0 });
   
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const keysPressed = useRef<{ [key: string]: boolean }>({});
 
   const attack = useCallback(() => {
@@ -108,16 +107,17 @@ export function GameWorld() {
     setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
   }, [isAttacking]);
 
-  const movePlayer = useCallback(() => {
-    setPlayerPos(prevPos => {
+  useEffect(() => {
+    const gameLoop = setInterval(() => {
+      let isMoving = false;
+      let currentDirection: Direction | null = null;
+      
+      setPlayerPos(prevPos => {
         let newPos = { ...prevPos };
         const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
         const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
         const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
-
-        let isMoving = false;
-        let currentDirection: Direction | null = null;
 
         if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; currentDirection = "up"; }
         if (down) { newPos.y += PLAYER_SPEED; isMoving = true; currentDirection = "down"; }
@@ -150,55 +150,39 @@ export function GameWorld() {
                 }
                 setPlayerImage(walkImages[nextFrame % walkImages.length]);
             }
+        } else {
+           switch(lastDirection) {
+              case 'up': setPlayerImage(PLAYER_IDLE_UP_IMG); break;
+              case 'down': setPlayerImage(PLAYER_IDLE_DOWN_IMG); break;
+              case 'left': setPlayerImage(PLAYER_IDLE_LEFT_IMG); break;
+              case 'right': setPlayerImage(PLAYER_IDLE_RIGHT_IMG); break;
+            }
         }
-
+        
         return newPos;
-    });
-  }, []);
+      });
+    }, MOVEMENT_INTERVAL);
+
+    return () => clearInterval(gameLoop);
+  }, [lastDirection]);
+
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
         if (e.repeat || gameOver || gameWon) return;
         const key = e.key.toLowerCase();
-        keysPressed.current[key] = true;
         
         if (key === ' ') {
             e.preventDefault();
             attack();
         } else {
-            const isMovementKey = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key);
-            if (isMovementKey && !intervalRef.current) {
-                intervalRef.current = setInterval(movePlayer, MOVEMENT_INTERVAL);
-            }
+           keysPressed.current[key] = true;
         }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
         const key = e.key.toLowerCase();
         keysPressed.current[key] = false;
-
-        const isMoving = Object.keys(keysPressed.current).some(k => 
-            ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && keysPressed.current[k]
-        );
-
-        if (!isMoving && intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
-            switch(lastDirection) {
-              case 'up':
-                setPlayerImage(PLAYER_IDLE_UP_IMG);
-                break;
-              case 'down':
-                setPlayerImage(PLAYER_IDLE_DOWN_IMG);
-                break;
-              case 'left':
-                setPlayerImage(PLAYER_IDLE_LEFT_IMG);
-                break;
-              case 'right':
-                setPlayerImage(PLAYER_IDLE_RIGHT_IMG);
-                break;
-            }
-        }
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -207,11 +191,8 @@ export function GameWorld() {
     return () => {
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);
-        if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-        }
     };
-  }, [gameOver, gameWon, attack, lastDirection, movePlayer]);
+  }, [gameOver, gameWon, attack]);
 
 
   if (gameOver) {
