@@ -131,22 +131,25 @@ export function GameWorld() {
           playerPos.current.y = Math.max(0, Math.min(playerPos.current.y, rect.height - PLAYER_SIZE));
       }
 
+      // Animation logic
       if (isMoving) {
-          if (down) { // Currently only down animation is implemented
-            if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-              const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-              setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-              animationState.current.frame = nextFrame;
-              animationState.current.lastTime = timestamp;
-            }
-          } else {
-            // Placeholder for other directions
-            setPlayerImage(PLAYER_IDLE_IMG);
+        if (down) { // Currently only down animation is implemented
+          if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+            const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+            setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+            animationState.current.frame = nextFrame;
+            animationState.current.lastTime = timestamp;
           }
         } else {
+          // Placeholder for other directions, reset to idle if moving but not down
           setPlayerImage(PLAYER_IDLE_IMG);
         }
+      } else {
+        // Not moving, reset to idle
+        setPlayerImage(PLAYER_IDLE_IMG);
+      }
       
+      // Trigger a re-render
       setTick({});
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
