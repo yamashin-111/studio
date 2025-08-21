@@ -26,7 +26,7 @@ export const Player = ({ pos, isAttacking }: { pos: Position; isAttacking: boole
     aria-label="Player Character"
   >
     <Image
-        src="/images/char1/image_(3_2).png"
+        src="/images/char1/image_(3-2).png"
         alt="Player"
         width={PLAYER_SIZE}
         height={PLAYER_SIZE}
