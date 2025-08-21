@@ -108,7 +108,7 @@ export function GameWorld() {
     setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
   }, [isAttacking]);
 
-  const movePlayer = () => {
+  const movePlayer = useCallback(() => {
     setPlayerPos(prevPos => {
         let newPos = { ...prevPos };
         const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
@@ -117,14 +117,14 @@ export function GameWorld() {
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
 
         let isMoving = false;
-        let currentDirection: Direction = lastDirection;
+        let currentDirection: Direction | null = null;
 
         if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; currentDirection = "up"; }
         if (down) { newPos.y += PLAYER_SPEED; isMoving = true; currentDirection = "down"; }
         if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; currentDirection = "left"; }
         if (right) { newPos.x += PLAYER_SPEED; isMoving = true; currentDirection = "right"; }
         
-        if (currentDirection !== lastDirection) {
+        if (currentDirection && currentDirection !== lastDirection) {
           setLastDirection(currentDirection);
         }
 
@@ -135,27 +135,26 @@ export function GameWorld() {
         }
 
         const timestamp = Date.now();
-        if (isMoving) {
+        if (isMoving && currentDirection) {
             if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
                 const nextFrame = (animationState.current.frame + 1);
                 animationState.current.frame = nextFrame;
                 animationState.current.lastTime = timestamp;
 
-                if (up) {
-                    setPlayerImage(PLAYER_WALK_UP_IMGS[nextFrame % PLAYER_WALK_UP_IMGS.length]);
-                } else if (down) {
-                    setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame % PLAYER_WALK_DOWN_IMGS.length]);
-                } else if (left) {
-                    setPlayerImage(PLAYER_WALK_LEFT_IMGS[nextFrame % PLAYER_WALK_LEFT_IMGS.length]);
-                } else if (right) {
-                    setPlayerImage(PLAYER_WALK_RIGHT_IMGS[nextFrame % PLAYER_WALK_RIGHT_IMGS.length]);
+                let walkImages: string[] = [];
+                switch(currentDirection) {
+                  case 'up': walkImages = PLAYER_WALK_UP_IMGS; break;
+                  case 'down': walkImages = PLAYER_WALK_DOWN_IMGS; break;
+                  case 'left': walkImages = PLAYER_WALK_LEFT_IMGS; break;
+                  case 'right': walkImages = PLAYER_WALK_RIGHT_IMGS; break;
                 }
+                setPlayerImage(walkImages[nextFrame % walkImages.length]);
             }
         }
 
         return newPos;
     });
-  };
+  }, [lastDirection]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -163,12 +162,12 @@ export function GameWorld() {
         const key = e.key.toLowerCase();
         keysPressed.current[key] = true;
         
-        if (key === ' ') { // Use ' ' for Spacebar
+        if (key === ' ') {
             e.preventDefault();
             attack();
         } else {
-            // Start interval if it's not already running and a movement key is pressed
-            if (!intervalRef.current && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+            const isMovementKey = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key);
+            if (isMovementKey && !intervalRef.current) {
                 intervalRef.current = setInterval(movePlayer, MOVEMENT_INTERVAL);
             }
         }
@@ -178,7 +177,6 @@ export function GameWorld() {
         const key = e.key.toLowerCase();
         keysPressed.current[key] = false;
 
-        // Stop interval if no movement keys are pressed
         const isMoving = Object.keys(keysPressed.current).some(k => 
             ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && keysPressed.current[k]
         );
@@ -186,7 +184,6 @@ export function GameWorld() {
         if (!isMoving && intervalRef.current) {
             clearInterval(intervalRef.current);
             intervalRef.current = null;
-            // Reset to idle when movement stops, based on the last direction
             switch(lastDirection) {
               case 'up':
                 setPlayerImage(PLAYER_IDLE_UP_IMG);
@@ -214,7 +211,7 @@ export function GameWorld() {
             clearInterval(intervalRef.current);
         }
     };
-  }, [gameOver, gameWon, attack, lastDirection]);
+  }, [gameOver, gameWon, attack, lastDirection, movePlayer]);
 
 
   if (gameOver) {
@@ -244,5 +241,3 @@ export function GameWorld() {
     </Card>
   );
 }
-
-    
