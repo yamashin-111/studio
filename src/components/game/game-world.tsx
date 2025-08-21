@@ -20,6 +20,15 @@ const ATTACK_DURATION = 200;
 const ATTACK_COOLDOWN = 500;
 const ATTACK_RANGE = 60;
 const PLAYER_DAMAGE = 25;
+const ANIMATION_SPEED = 200; // ms per frame
+
+// Image paths
+const PLAYER_IDLE_IMG = "/images/char1/image_(3-2).png";
+const PLAYER_WALK_DOWN_IMGS = [
+  "/images/char1/image_(3-1).png",
+  "/images/char1/image_(3-3).png",
+];
+
 
 // Types
 type Position = { x: number; y: number };
@@ -28,6 +37,7 @@ type EnemyState = { id: number; pos: Position; health: number };
 export function GameWorld() {
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
+  const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_IMG);
   const [enemies, setEnemies] = useState<EnemyState[]>([
     { id: 1, pos: { x: 300, y: 200 }, health: ENEMY_MAX_HEALTH },
     { id: 2, pos: { x: 500, y: 400 }, health: ENEMY_MAX_HEALTH },
@@ -41,6 +51,7 @@ export function GameWorld() {
   const lastAttackTime = useRef(0);
   const gameAreaRef = useRef<HTMLDivElement>(null);
   const animationFrameId = useRef<number>();
+  const animationState = useRef({ frame: 0, lastTime: 0 });
 
   const attack = useCallback(() => {
     if (isAttacking) return;
@@ -89,18 +100,26 @@ export function GameWorld() {
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
 
-    const gameLoop = () => {
+    const gameLoop = (timestamp: number) => {
       if (gameWon || gameOver) {
         if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         return;
       }
 
+      let isMoving = false;
+      let isMovingDown = false;
+
       setPlayerPos(prevPos => {
         let { x, y } = prevPos;
-        if (keysPressed.current['w'] || keysPressed.current['arrowup']) y -= PLAYER_SPEED;
-        if (keysPressed.current['s'] || keysPressed.current['arrowdown']) y += PLAYER_SPEED;
-        if (keysPressed.current['a'] || keysPressed.current['arrowleft']) x -= PLAYER_SPEED;
-        if (keysPressed.current['d'] || keysPressed.current['arrowright']) x += PLAYER_SPEED;
+        const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
+        const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
+        const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
+        const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
+
+        if (up) { y -= PLAYER_SPEED; isMoving = true; }
+        if (down) { y += PLAYER_SPEED; isMoving = true; isMovingDown = true;}
+        if (left) { x -= PLAYER_SPEED; isMoving = true; }
+        if (right) { x += PLAYER_SPEED; isMoving = true; }
 
         if (gameAreaRef.current) {
             const rect = gameAreaRef.current.getBoundingClientRect();
@@ -109,6 +128,20 @@ export function GameWorld() {
         }
         return { x, y };
       });
+      
+      if (isMovingDown) {
+        if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+          const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+          setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+          animationState.current.frame = nextFrame;
+          animationState.current.lastTime = timestamp;
+        }
+      } else if (isMoving) {
+        // Placeholder for other directions - for now, defaults to idle
+        setPlayerImage(PLAYER_IDLE_IMG);
+      } else {
+        setPlayerImage(PLAYER_IDLE_IMG);
+      }
       
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
@@ -135,7 +168,7 @@ export function GameWorld() {
     <Card className="w-full h-full shadow-lg border-accent/50">
       <div ref={gameAreaRef} className="relative w-full aspect-video overflow-hidden bg-accent/20 rounded-lg" >
         <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
-        <Player pos={playerPos} isAttacking={isAttacking} />
+        <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} />
         ))}

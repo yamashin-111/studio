@@ -12,7 +12,7 @@ export const ENEMY_MAX_HEALTH = 50;
 
 type Position = { x: number; y: number };
 
-export const Player = ({ pos, isAttacking }: { pos: Position; isAttacking: boolean }) => (
+export const Player = ({ pos, isAttacking, imageSrc }: { pos: Position; isAttacking: boolean; imageSrc: string }) => (
   <div
     className="absolute transition-all duration-100"
     style={{
@@ -26,7 +26,7 @@ export const Player = ({ pos, isAttacking }: { pos: Position; isAttacking: boole
     aria-label="Player Character"
   >
     <Image
-        src="/images/char1/image_(3-2).png"
+        src={imageSrc}
         alt="Player"
         width={PLAYER_SIZE}
         height={PLAYER_SIZE}
