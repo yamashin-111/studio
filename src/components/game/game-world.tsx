@@ -15,13 +15,13 @@ import {
 } from "./game-elements";
 
 // Constants
-const PLAYER_SPEED = 4;
+const PLAYER_SPEED = 40;
 const ATTACK_DURATION = 200;
 const ATTACK_COOLDOWN = 500;
 const ATTACK_RANGE = 60;
 const PLAYER_DAMAGE = 25;
 const ANIMATION_SPEED = 200; // ms per frame
-const MOVEMENT_INTERVAL = 16; // approx 60fps
+const MOVEMENT_INTERVAL = 100; // approx 60fps
 
 // Image paths
 const PLAYER_IDLE_IMG = "/images/char1/image_(3-2).png";
