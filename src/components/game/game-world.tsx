@@ -24,7 +24,11 @@ const ANIMATION_SPEED = 200; // ms per frame
 const MOVEMENT_INTERVAL = 50;
 
 // Image paths
-const PLAYER_IDLE_IMG = "/images/char1/image_(2-2).png";
+const PLAYER_IDLE_DOWN_IMG = "/images/char1/image_(3-2).png";
+const PLAYER_IDLE_RIGHT_IMG = "/images/char1/image_(2-2).png";
+const PLAYER_IDLE_UP_IMG = "/images/char1/image_(1-2).png";
+const PLAYER_IDLE_LEFT_IMG = "/images/char1/image_(4-2).png";
+
 const PLAYER_WALK_DOWN_IMGS = [
   "/images/char1/image_(3-1).png",
   "/images/char1/image_(3-3).png",
@@ -33,16 +37,26 @@ const PLAYER_WALK_RIGHT_IMGS = [
   "/images/char1/image_(2-1).png",
   "/images/char1/image_(2-3).png",
 ];
+const PLAYER_WALK_UP_IMGS = [
+  "/images/char1/image_(1-1).png",
+  "/images/char1/image_(1-3).png",
+];
+const PLAYER_WALK_LEFT_IMGS = [
+  "/images/char1/image_(4-1).png",
+  "/images/char1/image_(4-3).png",
+];
 
 
 // Types
 type Position = { x: number; y: number };
 type EnemyState = { id: number; pos: Position; health: number };
+type Direction = "up" | "down" | "left" | "right";
 
 export function GameWorld() {
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
-  const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_IMG);
+  const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
+  const [lastDirection, setLastDirection] = useState<Direction>("down");
   const [enemies, setEnemies] = useState<EnemyState[]>([
     { id: 1, pos: { x: 300, y: 200 }, health: ENEMY_MAX_HEALTH },
     { id: 2, pos: { x: 500, y: 400 }, health: ENEMY_MAX_HEALTH },
@@ -103,11 +117,17 @@ export function GameWorld() {
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
 
         let isMoving = false;
-        if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; }
-        if (down) { newPos.y += PLAYER_SPEED; isMoving = true; }
-        if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; }
-        if (right) { newPos.x += PLAYER_SPEED; isMoving = true; }
+        let currentDirection: Direction = lastDirection;
+
+        if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; currentDirection = "up"; }
+        if (down) { newPos.y += PLAYER_SPEED; isMoving = true; currentDirection = "down"; }
+        if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; currentDirection = "left"; }
+        if (right) { newPos.x += PLAYER_SPEED; isMoving = true; currentDirection = "right"; }
         
+        if (currentDirection !== lastDirection) {
+          setLastDirection(currentDirection);
+        }
+
         if (gameAreaRef.current) {
             const rect = gameAreaRef.current.getBoundingClientRect();
             newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
@@ -121,16 +141,16 @@ export function GameWorld() {
                 animationState.current.frame = nextFrame;
                 animationState.current.lastTime = timestamp;
 
-                if (down) {
+                if (up) {
+                    setPlayerImage(PLAYER_WALK_UP_IMGS[nextFrame % PLAYER_WALK_UP_IMGS.length]);
+                } else if (down) {
                     setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame % PLAYER_WALK_DOWN_IMGS.length]);
+                } else if (left) {
+                    setPlayerImage(PLAYER_WALK_LEFT_IMGS[nextFrame % PLAYER_WALK_LEFT_IMGS.length]);
                 } else if (right) {
                     setPlayerImage(PLAYER_WALK_RIGHT_IMGS[nextFrame % PLAYER_WALK_RIGHT_IMGS.length]);
-                } else {
-                    setPlayerImage(PLAYER_IDLE_IMG);
                 }
             }
-        } else {
-            setPlayerImage(PLAYER_IDLE_IMG);
         }
 
         return newPos;
@@ -166,7 +186,21 @@ export function GameWorld() {
         if (!isMoving && intervalRef.current) {
             clearInterval(intervalRef.current);
             intervalRef.current = null;
-            setPlayerImage(PLAYER_IDLE_IMG); // Reset to idle when movement stops
+            // Reset to idle when movement stops, based on the last direction
+            switch(lastDirection) {
+              case 'up':
+                setPlayerImage(PLAYER_IDLE_UP_IMG);
+                break;
+              case 'down':
+                setPlayerImage(PLAYER_IDLE_DOWN_IMG);
+                break;
+              case 'left':
+                setPlayerImage(PLAYER_IDLE_LEFT_IMG);
+                break;
+              case 'right':
+                setPlayerImage(PLAYER_IDLE_RIGHT_IMG);
+                break;
+            }
         }
     };
 
@@ -180,7 +214,7 @@ export function GameWorld() {
             clearInterval(intervalRef.current);
         }
     };
-  }, [gameOver, gameWon, attack]);
+  }, [gameOver, gameWon, attack, lastDirection]);
 
 
   if (gameOver) {
@@ -210,3 +244,5 @@ export function GameWorld() {
     </Card>
   );
 }
+
+    
