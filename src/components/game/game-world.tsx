@@ -83,20 +83,19 @@ export function GameWorld() {
     setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
   }, [playerPos, isAttacking]);
 
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.repeat || gameOver || gameWon) return;
-    keysPressed.current[e.key.toLowerCase()] = true;
-    if (e.code === 'Space') {
-      e.preventDefault();
-      attack();
-    }
-  }, [attack, gameOver, gameWon]);
-
-  const handleKeyUp = useCallback((e: KeyboardEvent) => {
-    keysPressed.current[e.key.toLowerCase()] = false;
-  }, []);
-
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || gameOver || gameWon) return;
+      keysPressed.current[e.key.toLowerCase()] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        attack();
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keysPressed.current[e.key.toLowerCase()] = false;
+    };
+
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
 
@@ -106,16 +105,14 @@ export function GameWorld() {
         return;
       }
       
+      // === Position Update Logic ===
       setPlayerPos(prevPos => {
         let newPos = { ...prevPos };
         const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
         const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
         const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
-  
-        let isMoving = up || down || left || right;
-        let isMovingDown = down;
-  
+        
         if (up) { newPos.y -= PLAYER_SPEED; }
         if (down) { newPos.y += PLAYER_SPEED; }
         if (left) { newPos.x -= PLAYER_SPEED; }
@@ -126,23 +123,31 @@ export function GameWorld() {
             newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
             newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
         }
-  
-        if (isMovingDown) {
+        return newPos;
+      });
+
+      // === Drawing/Animation Logic ===
+      const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
+      const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
+      const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
+      const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
+      const isMoving = up || down || left || right;
+      
+      if (isMoving) {
+        if (down) { // Currently only down animation is implemented
           if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
             const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
             setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
             animationState.current.frame = nextFrame;
             animationState.current.lastTime = timestamp;
           }
-        } else if (isMoving) {
-          // You can add animations for other directions here
-          setPlayerImage(PLAYER_IDLE_IMG);
         } else {
+          // Placeholder for other directions
           setPlayerImage(PLAYER_IDLE_IMG);
         }
-
-        return newPos;
-      });
+      } else {
+        setPlayerImage(PLAYER_IDLE_IMG);
+      }
       
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
@@ -154,7 +159,7 @@ export function GameWorld() {
       window.removeEventListener("keyup", handleKeyUp);
       if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     };
-  }, [handleKeyDown, handleKeyUp, gameWon, gameOver]);
+  }, [attack, gameWon, gameOver]);
 
 
   if (gameOver) {
