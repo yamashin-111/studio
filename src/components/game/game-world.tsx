@@ -119,11 +119,11 @@ export function GameWorld() {
       const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
       const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
       
-      let isMoving = false;
-      if (up) { playerPos.current.y -= PLAYER_SPEED; isMoving = true; }
-      if (down) { playerPos.current.y += PLAYER_SPEED; isMoving = true; }
-      if (left) { playerPos.current.x -= PLAYER_SPEED; isMoving = true; }
-      if (right) { playerPos.current.x += PLAYER_SPEED; isMoving = true; }
+      let hasMoved = false;
+      if (up) { playerPos.current.y -= PLAYER_SPEED; hasMoved = true; }
+      if (down) { playerPos.current.y += PLAYER_SPEED; hasMoved = true; }
+      if (left) { playerPos.current.x -= PLAYER_SPEED; hasMoved = true; }
+      if (right) { playerPos.current.x += PLAYER_SPEED; hasMoved = true; }
 
       if (gameAreaRef.current) {
           const rect = gameAreaRef.current.getBoundingClientRect();
@@ -132,7 +132,7 @@ export function GameWorld() {
       }
 
       // Animation logic
-      if (isMoving) {
+      if (hasMoved) {
         if (down) { // Currently only down animation is implemented
           if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
             const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
@@ -149,8 +149,11 @@ export function GameWorld() {
         setPlayerImage(PLAYER_IDLE_IMG);
       }
       
-      // Trigger a re-render
-      setTick({});
+      // Trigger a re-render only if the player moved.
+      if (hasMoved) {
+        setTick({});
+      }
+
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
     
