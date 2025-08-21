@@ -52,7 +52,11 @@ type Position = { x: number; y: number };
 type EnemyState = { id: number; pos: Position; health: number };
 type Direction = "up" | "down" | "left" | "right";
 
-export function GameWorld() {
+interface GameWorldProps {
+  isEditMode: boolean;
+}
+
+export function GameWorld({ isEditMode }: GameWorldProps) {
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
@@ -73,41 +77,46 @@ export function GameWorld() {
   const keysPressed = useRef<{ [key: string]: boolean }>({});
 
   const attack = useCallback(() => {
-    if (isAttacking) return;
+    if (isAttacking || isEditMode) return;
     const now = Date.now();
     if (now - lastAttackTime.current < ATTACK_COOLDOWN) return;
 
     lastAttackTime.current = now;
     setIsAttacking(true);
 
-    setEnemies(currentEnemies => {
-      const damagedEnemies = currentEnemies.map(enemy => {
-        // Attack logic needs playerPos, which is a state. We get it from the state updater function.
-        setPlayerPos(pPos => {
-          const distance = Math.sqrt(
-            Math.pow((pPos.x + PLAYER_SIZE / 2) - (enemy.pos.x + ENEMY_SIZE / 2), 2) + 
-            Math.pow((pPos.y + PLAYER_SIZE / 2) - (enemy.pos.y + ENEMY_SIZE / 2), 2)
-          );
+    let enemiesKilled = 0;
+    setEnemies(currentEnemies => 
+      currentEnemies.map(enemy => {
+        const distance = Math.sqrt(
+          Math.pow((playerPos.x + PLAYER_SIZE / 2) - (enemy.pos.x + ENEMY_SIZE / 2), 2) + 
+          Math.pow((playerPos.y + PLAYER_SIZE / 2) - (enemy.pos.y + ENEMY_SIZE / 2), 2)
+        );
 
-          if (distance < ATTACK_RANGE) {
-            enemy.health = Math.max(0, enemy.health - PLAYER_DAMAGE);
+        if (distance < ATTACK_RANGE && enemy.health > 0) {
+          const newHealth = Math.max(0, enemy.health - PLAYER_DAMAGE);
+          if (newHealth === 0) {
+            enemiesKilled++;
           }
-          return pPos;
-        });
+          return {...enemy, health: newHealth};
+        }
         return enemy;
-      });
+      })
+    );
 
-      const remainingEnemies = damagedEnemies.filter(e => e.health > 0);
-      if (remainingEnemies.length === 0) {
-        setGameWon(true);
-      }
-      return remainingEnemies;
-    });
-
-    setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
-  }, [isAttacking]);
+    setTimeout(() => {
+        setIsAttacking(false);
+        setEnemies(currentEnemies => {
+            const remaining = currentEnemies.filter(e => e.health > 0);
+            if (remaining.length === 0) {
+                setGameWon(true);
+            }
+            return remaining;
+        });
+    }, ATTACK_DURATION);
+  }, [isAttacking, playerPos, isEditMode]);
 
   useEffect(() => {
+    if (isEditMode) return;
     const gameLoop = setInterval(() => {
       let isMoving = false;
       let currentDirection: Direction | null = null;
@@ -164,12 +173,12 @@ export function GameWorld() {
     }, MOVEMENT_INTERVAL);
 
     return () => clearInterval(gameLoop);
-  }, [lastDirection]);
+  }, [lastDirection, isEditMode]);
 
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.repeat || gameOver || gameWon) return;
+        if (e.repeat || gameOver || gameWon || isEditMode) return;
         const key = e.key.toLowerCase();
         
         if (key === ' ') {
@@ -192,7 +201,23 @@ export function GameWorld() {
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [gameOver, gameWon, attack]);
+  }, [gameOver, gameWon, attack, isEditMode]);
+
+  const handleGameAreaClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isEditMode || !gameAreaRef.current) return;
+
+    const rect = gameAreaRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
+    const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
+    
+    const newEnemy: EnemyState = {
+        id: Date.now(),
+        pos: { x, y },
+        health: ENEMY_MAX_HEALTH
+    };
+
+    setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
+  };
 
 
   if (gameOver) {
@@ -205,7 +230,12 @@ export function GameWorld() {
 
   return (
     <Card className="w-full h-full shadow-lg border-accent/50">
-      <div ref={gameAreaRef} className="relative w-full aspect-video overflow-hidden bg-accent/20 rounded-lg" >
+      <div 
+        ref={gameAreaRef} 
+        className="relative w-full aspect-video overflow-hidden bg-accent/20 rounded-lg" 
+        onClick={handleGameAreaClick}
+        style={{ cursor: isEditMode ? 'copy' : 'default' }}
+      >
         <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
         <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
@@ -213,7 +243,7 @@ export function GameWorld() {
         ))}
         <HUD health={playerHealth} />
 
-        {gameWon && (
+        {gameWon && !isEditMode && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-30">
                 <h2 className="text-5xl font-bold text-white animate-pulse font-headline">You Win!</h2>
             </div>
