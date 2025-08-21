@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { GameWorld } from "@/components/game/game-world";
-import { LoreGenerator } from "@/components/game/lore-generator";
 import {
   Card,
   CardContent,
@@ -77,8 +76,6 @@ export default function Home() {
               </ul>
             </CardContent>
           </Card>
-          <Separator />
-          <LoreGenerator />
         </div>
       </main>
     </div>
