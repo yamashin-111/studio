@@ -21,13 +21,17 @@ const ATTACK_COOLDOWN = 500;
 const ATTACK_RANGE = 60;
 const PLAYER_DAMAGE = 25;
 const ANIMATION_SPEED = 200; // ms per frame
-const MOVEMENT_INTERVAL = 50; // approx 20fps
+const MOVEMENT_INTERVAL = 50;
 
 // Image paths
-const PLAYER_IDLE_IMG = "/images/char1/image_(3-2).png";
+const PLAYER_IDLE_IMG = "/images/char1/image_(2-2).png";
 const PLAYER_WALK_DOWN_IMGS = [
   "/images/char1/image_(3-1).png",
   "/images/char1/image_(3-3).png",
+];
+const PLAYER_WALK_RIGHT_IMGS = [
+  "/images/char1/image_(2-1).png",
+  "/images/char1/image_(2-3).png",
 ];
 
 
@@ -112,15 +116,18 @@ export function GameWorld() {
 
         const timestamp = Date.now();
         if (isMoving) {
-            if (down) { // Animation for moving down
-                if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-                    const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-                    setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-                    animationState.current.frame = nextFrame;
-                    animationState.current.lastTime = timestamp;
+            if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+                const nextFrame = (animationState.current.frame + 1);
+                animationState.current.frame = nextFrame;
+                animationState.current.lastTime = timestamp;
+
+                if (down) {
+                    setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame % PLAYER_WALK_DOWN_IMGS.length]);
+                } else if (right) {
+                    setPlayerImage(PLAYER_WALK_RIGHT_IMGS[nextFrame % PLAYER_WALK_RIGHT_IMGS.length]);
+                } else {
+                    setPlayerImage(PLAYER_IDLE_IMG);
                 }
-            } else {
-                setPlayerImage(PLAYER_IDLE_IMG);
             }
         } else {
             setPlayerImage(PLAYER_IDLE_IMG);
