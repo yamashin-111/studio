@@ -21,7 +21,7 @@ const ATTACK_COOLDOWN = 500;
 const ATTACK_RANGE = 60;
 const PLAYER_DAMAGE = 25;
 const ANIMATION_SPEED = 200; // ms per frame
-const MOVEMENT_INTERVAL = 100; // 0.1 seconds
+const MOVEMENT_INTERVAL = 16; // approx 60fps
 
 // Image paths
 const PLAYER_IDLE_IMG = "/images/char1/image_(3-2).png";
@@ -133,24 +133,29 @@ export function GameWorld() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
         if (e.repeat || gameOver || gameWon) return;
-        keysPressed.current[e.key.toLowerCase()] = true;
+        const key = e.key.toLowerCase();
+        keysPressed.current[key] = true;
         
-        if (e.code === 'Space') {
+        if (key === ' ') { // Use ' ' for Spacebar
             e.preventDefault();
             attack();
         } else {
-            // Start interval if it's not already running
-            if (!intervalRef.current) {
+            // Start interval if it's not already running and a movement key is pressed
+            if (!intervalRef.current && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
                 intervalRef.current = setInterval(movePlayer, MOVEMENT_INTERVAL);
             }
         }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-        keysPressed.current[e.key.toLowerCase()] = false;
+        const key = e.key.toLowerCase();
+        keysPressed.current[key] = false;
 
         // Stop interval if no movement keys are pressed
-        const isMoving = Object.values(keysPressed.current).some(v => v);
+        const isMoving = Object.keys(keysPressed.current).some(k => 
+            ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && keysPressed.current[k]
+        );
+
         if (!isMoving && intervalRef.current) {
             clearInterval(intervalRef.current);
             intervalRef.current = null;
