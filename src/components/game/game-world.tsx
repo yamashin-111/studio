@@ -99,13 +99,20 @@ export function GameWorld() {
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
 
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [attack, gameOver, gameWon]);
+
+
+  useEffect(() => {
     const gameLoop = (timestamp: number) => {
       if (gameWon || gameOver) {
         if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         return;
       }
       
-      // === Position Update Logic ===
       setPlayerPos(prevPos => {
         let newPos = { ...prevPos };
         const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
@@ -113,41 +120,36 @@ export function GameWorld() {
         const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
         const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
         
-        if (up) { newPos.y -= PLAYER_SPEED; }
-        if (down) { newPos.y += PLAYER_SPEED; }
-        if (left) { newPos.x -= PLAYER_SPEED; }
-        if (right) { newPos.x += PLAYER_SPEED; }
+        let isMoving = false;
+        if (up) { newPos.y -= PLAYER_SPEED; isMoving = true; }
+        if (down) { newPos.y += PLAYER_SPEED; isMoving = true; }
+        if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; }
+        if (right) { newPos.x += PLAYER_SPEED; isMoving = true; }
   
         if (gameAreaRef.current) {
             const rect = gameAreaRef.current.getBoundingClientRect();
             newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
             newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
         }
+
+        if (isMoving) {
+            if (down) { // Currently only down animation is implemented
+              if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+                const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+                setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+                animationState.current.frame = nextFrame;
+                animationState.current.lastTime = timestamp;
+              }
+            } else {
+              // Placeholder for other directions
+              setPlayerImage(PLAYER_IDLE_IMG);
+            }
+          } else {
+            setPlayerImage(PLAYER_IDLE_IMG);
+          }
+        
         return newPos;
       });
-
-      // === Drawing/Animation Logic ===
-      const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
-      const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
-      const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
-      const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
-      const isMoving = up || down || left || right;
-      
-      if (isMoving) {
-        if (down) { // Currently only down animation is implemented
-          if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-            const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-            setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-            animationState.current.frame = nextFrame;
-            animationState.current.lastTime = timestamp;
-          }
-        } else {
-          // Placeholder for other directions
-          setPlayerImage(PLAYER_IDLE_IMG);
-        }
-      } else {
-        setPlayerImage(PLAYER_IDLE_IMG);
-      }
       
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
@@ -155,11 +157,9 @@ export function GameWorld() {
     animationFrameId.current = requestAnimationFrame(gameLoop);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
       if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     };
-  }, [attack, gameWon, gameOver]);
+  }, [gameWon, gameOver]);
 
 
   if (gameOver) {
