@@ -106,42 +106,41 @@ export function GameWorld() {
         return;
       }
       
-      setPlayerPos(prevPos => {
-        let newPos = { ...prevPos };
-        const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
-        const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
-        const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
-        const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
+      let newPos = { ...playerPos };
+      const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
+      const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
+      const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
+      const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
 
-        let isMoving = up || down || left || right;
-        let isMovingDown = down;
+      let isMoving = up || down || left || right;
+      let isMovingDown = down;
 
-        if (up) { newPos.y -= PLAYER_SPEED; }
-        if (down) { newPos.y += PLAYER_SPEED; }
-        if (left) { newPos.x -= PLAYER_SPEED; }
-        if (right) { newPos.x += PLAYER_SPEED; }
+      if (up) { newPos.y -= PLAYER_SPEED; }
+      if (down) { newPos.y += PLAYER_SPEED; }
+      if (left) { newPos.x -= PLAYER_SPEED; }
+      if (right) { newPos.x += PLAYER_SPEED; }
 
-        if (gameAreaRef.current) {
-            const rect = gameAreaRef.current.getBoundingClientRect();
-            newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
-            newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
+      if (gameAreaRef.current) {
+          const rect = gameAreaRef.current.getBoundingClientRect();
+          newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
+          newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
+      }
+
+      if (isMovingDown) {
+        if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+          const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+          setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+          animationState.current.frame = nextFrame;
+          animationState.current.lastTime = timestamp;
         }
-
-        if (isMovingDown) {
-          if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-            const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-            setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-            animationState.current.frame = nextFrame;
-            animationState.current.lastTime = timestamp;
-          }
-        } else if (isMoving) {
-          setPlayerImage(PLAYER_IDLE_IMG);
-        } else {
-          setPlayerImage(PLAYER_IDLE_IMG);
-        }
-        
-        return newPos;
-      });
+      } else if (isMoving) {
+        // You can add animations for other directions here
+        setPlayerImage(PLAYER_IDLE_IMG);
+      } else {
+        setPlayerImage(PLAYER_IDLE_IMG);
+      }
+      
+      setPlayerPos(newPos);
       
       animationFrameId.current = requestAnimationFrame(gameLoop);
     };
@@ -153,7 +152,7 @@ export function GameWorld() {
       window.removeEventListener("keyup", handleKeyUp);
       if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     };
-  }, [handleKeyDown, handleKeyUp, gameWon, gameOver]);
+  }, [handleKeyDown, handleKeyUp, gameWon, gameOver, playerPos]);
 
 
   if (gameOver) {
