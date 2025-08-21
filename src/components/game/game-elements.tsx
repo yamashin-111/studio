@@ -10,6 +10,13 @@ export const ENEMY_SIZE = 40;
 export const PLAYER_MAX_HEALTH = 100;
 export const ENEMY_MAX_HEALTH = 50;
 
+export const ENEMY_SPRITES = [
+    "/images/enemy1/image_(1-2).png",
+    "/images/enemy1/image_(2-2).png",
+    "/images/enemy1/image_(3-2).png",
+    "/images/enemy1/image_(4-2).png",
+];
+
 type Position = { x: number; y: number };
 
 export const Player = ({ pos, isAttacking, imageSrc }: { pos: Position; isAttacking: boolean; imageSrc: string }) => (
@@ -46,9 +53,9 @@ export const Player = ({ pos, isAttacking, imageSrc }: { pos: Position; isAttack
   </div>
 );
 
-export const EnemyCharacter = ({ pos, health }: { pos: Position, health: number }) => (
+export const EnemyCharacter = ({ pos, health, imageSrc }: { pos: Position, health: number, imageSrc: string }) => (
   <div
-    className="absolute bg-destructive rounded-full transition-opacity duration-300"
+    className="absolute transition-opacity duration-300"
     style={{
       left: pos.x,
       top: pos.y,
@@ -58,6 +65,13 @@ export const EnemyCharacter = ({ pos, health }: { pos: Position, health: number 
     }}
     aria-label="Enemy"
   >
+    <Image
+        src={imageSrc}
+        alt="Enemy"
+        width={ENEMY_SIZE}
+        height={ENEMY_SIZE}
+        className="rounded-md"
+    />
     <Progress value={(health / ENEMY_MAX_HEALTH) * 100} className="absolute -top-3 w-full h-1 bg-muted/50" aria-label={`Enemy health: ${health}`} />
   </div>
 );

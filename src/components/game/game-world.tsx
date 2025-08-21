@@ -13,6 +13,7 @@ import {
   PLAYER_MAX_HEALTH, 
   ENEMY_MAX_HEALTH 
 } from "./game-elements";
+import { getEnemies, addEnemy, deleteEnemy, EnemyData } from "@/lib/actions";
 
 // Constants
 const PLAYER_SPEED = 10;
@@ -46,26 +47,22 @@ const PLAYER_WALK_LEFT_IMGS = [
   "/images/char1/image_(4-3).png",
 ];
 
-
 // Types
 type Position = { x: number; y: number };
-type EnemyState = { id: number; pos: Position; health: number };
+type EnemyState = EnemyData;
 type Direction = "up" | "down" | "left" | "right";
 
 interface GameWorldProps {
   isEditMode: boolean;
+  selectedSprite: string;
 }
 
-export function GameWorld({ isEditMode }: GameWorldProps) {
+export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
   const [lastDirection, setLastDirection] = useState<Direction>("down");
-  const [enemies, setEnemies] = useState<EnemyState[]>([
-    { id: 1, pos: { x: 300, y: 200 }, health: ENEMY_MAX_HEALTH },
-    { id: 2, pos: { x: 500, y: 400 }, health: ENEMY_MAX_HEALTH },
-    { id: 3, pos: { x: 100, y: 300 }, health: ENEMY_MAX_HEALTH },
-  ]);
+  const [enemies, setEnemies] = useState<EnemyState[]>([]);
   const [isAttacking, setIsAttacking] = useState(false);
   const [gameWon, setGameWon] = useState(false);
   const [gameOver, setGameOver] = useState(false);
@@ -76,6 +73,14 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
   
   const keysPressed = useRef<{ [key: string]: boolean }>({});
 
+  useEffect(() => {
+    async function fetchEnemies() {
+        const fetchedEnemies = await getEnemies();
+        setEnemies(fetchedEnemies);
+    }
+    fetchEnemies();
+  }, []);
+
   const attack = useCallback(() => {
     if (isAttacking || isEditMode) return;
     const now = Date.now();
@@ -84,7 +89,7 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
     lastAttackTime.current = now;
     setIsAttacking(true);
 
-    let enemiesKilled = 0;
+    const killedEnemyIds: string[] = [];
     setEnemies(currentEnemies => 
       currentEnemies.map(enemy => {
         const distance = Math.sqrt(
@@ -95,7 +100,7 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
         if (distance < ATTACK_RANGE && enemy.health > 0) {
           const newHealth = Math.max(0, enemy.health - PLAYER_DAMAGE);
           if (newHealth === 0) {
-            enemiesKilled++;
+             killedEnemyIds.push(enemy.id);
           }
           return {...enemy, health: newHealth};
         }
@@ -110,6 +115,7 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
             if (remaining.length === 0) {
                 setGameWon(true);
             }
+             killedEnemyIds.forEach(id => deleteEnemy(id));
             return remaining;
         });
     }, ATTACK_DURATION);
@@ -203,19 +209,44 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
     };
   }, [gameOver, gameWon, attack, isEditMode]);
 
-  const handleGameAreaClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleGameAreaClick = async (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isEditMode || !gameAreaRef.current) return;
-
+    
+    // Check if clicking on an existing enemy to delete
     const rect = gameAreaRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    if (e.shiftKey) {
+        let enemyToDelete: EnemyState | null = null;
+        for (const enemy of enemies) {
+            if (clickX >= enemy.pos.x && clickX <= enemy.pos.x + ENEMY_SIZE &&
+                clickY >= enemy.pos.y && clickY <= enemy.pos.y + ENEMY_SIZE) {
+                enemyToDelete = enemy;
+                break;
+            }
+        }
+
+        if (enemyToDelete) {
+            await deleteEnemy(enemyToDelete.id);
+            setEnemies(currentEnemies => currentEnemies.filter(en => en.id !== enemyToDelete!.id));
+        }
+        return;
+    }
+
+
+    // Add new enemy
     const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
     const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
     
-    const newEnemy: EnemyState = {
-        id: Date.now(),
+    const newEnemyData = {
         pos: { x, y },
-        health: ENEMY_MAX_HEALTH
+        health: ENEMY_MAX_HEALTH,
+        imageSrc: selectedSprite
     };
 
+    const newId = await addEnemy(newEnemyData);
+    const newEnemy: EnemyState = { ...newEnemyData, id: newId };
     setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
   };
 
@@ -239,7 +270,7 @@ export function GameWorld({ isEditMode }: GameWorldProps) {
         <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
         <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
-          <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} />
+          <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} imageSrc={enemy.imageSrc} />
         ))}
         <HUD health={playerHealth} />
 

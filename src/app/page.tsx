@@ -10,13 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Gamepad2, Pencil } from "lucide-react";
+import { Gamepad2, Pencil, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import Image from "next/image";
+import { ENEMY_SPRITES } from "@/components/game/game-elements";
 
 export default function Home() {
   const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedEnemySprite, setSelectedEnemySprite] = useState(ENEMY_SPRITES[0]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
@@ -27,7 +30,7 @@ export default function Home() {
       </header>
       <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
         <div className="md:col-span-2">
-          <GameWorld isEditMode={isEditMode} />
+          <GameWorld isEditMode={isEditMode} selectedSprite={selectedEnemySprite} />
         </div>
         <div className="flex flex-col gap-6">
           <Card className="bg-card/80">
@@ -41,7 +44,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 mb-4">
                 <Switch
                   id="edit-mode"
                   checked={isEditMode}
@@ -49,6 +52,33 @@ export default function Home() {
                 />
                 <Label htmlFor="edit-mode">Edit Mode</Label>
               </div>
+              {isEditMode && (
+                <div>
+                  <Label className="mb-2 block">Enemy Sprite</Label>
+                  <RadioGroup
+                    value={selectedEnemySprite}
+                    onValueChange={setSelectedEnemySprite}
+                    className="grid grid-cols-4 gap-2"
+                  >
+                    {ENEMY_SPRITES.map((sprite) => (
+                      <Label
+                        key={sprite}
+                        htmlFor={sprite}
+                        className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
+                      >
+                        <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
+                        <Image
+                          src={sprite}
+                          alt="Enemy Sprite"
+                          width={40}
+                          height={40}
+                          className="rounded-md"
+                        />
+                      </Label>
+                    ))}
+                  </RadioGroup>
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card className="bg-card/80">
@@ -62,16 +92,16 @@ export default function Home() {
             <CardContent>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <span className="font-semibold w-20 inline-block">Move:</span>{" "}
-                  W, A, S, D or Arrow Keys
+                  <span className="font-semibold w-24 inline-block">Move:</span> W, A, S, D or Arrow Keys
                 </li>
                 <li>
-                  <span className="font-semibold w-20 inline-block">Attack:</span>{" "}
-                  Spacebar
+                  <span className="font-semibold w-24 inline-block">Attack:</span> Spacebar
                 </li>
-                 <li>
-                  <span className="font-semibold w-20 inline-block">Place Enemy:</span>{" "}
-                  Click (in Edit Mode)
+                <li>
+                  <span className="font-semibold w-24 inline-block">Place Enemy:</span> Click (in Edit Mode)
+                </li>
+                <li>
+                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />Delete Enemy:</span> Shift + Click on Enemy
                 </li>
               </ul>
             </CardContent>
