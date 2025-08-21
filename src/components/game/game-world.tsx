@@ -124,7 +124,7 @@ export function GameWorld() {
         if (left) { newPos.x -= PLAYER_SPEED; isMoving = true; currentDirection = "left"; }
         if (right) { newPos.x += PLAYER_SPEED; isMoving = true; currentDirection = "right"; }
         
-        if (currentDirection && currentDirection !== lastDirection) {
+        if (currentDirection) {
           setLastDirection(currentDirection);
         }
 
@@ -154,7 +154,7 @@ export function GameWorld() {
 
         return newPos;
     });
-  }, [lastDirection]);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
