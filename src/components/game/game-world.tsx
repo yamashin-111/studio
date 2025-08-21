@@ -52,9 +52,34 @@ export function GameWorld() {
   const gameAreaRef = useRef<HTMLDivElement>(null);
   const animationFrameId = useRef<number>();
   const animationState = useRef({ frame: 0, lastTime: 0 });
-  const [, setTick] = useState({});
+  
+  // Manual re-render trigger
+  const [, forceUpdate] = useState({});
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || gameOver || gameWon) return;
+      keysPressed.current[e.key.toLowerCase()] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        attack();
+      }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keysPressed.current[e.key.toLowerCase()] = false;
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [gameOver, gameWon]); // Keep attack in deps if it uses state
 
   const attack = useCallback(() => {
+    // Attack logic depends on state, so keep it in useCallback for now
     if (isAttacking) return;
     const now = Date.now();
     if (now - lastAttackTime.current < ATTACK_COOLDOWN) return;
@@ -84,28 +109,6 @@ export function GameWorld() {
     setTimeout(() => setIsAttacking(false), ATTACK_DURATION);
   }, [isAttacking]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || gameOver || gameWon) return;
-      keysPressed.current[e.key.toLowerCase()] = true;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        attack();
-      }
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keysPressed.current[e.key.toLowerCase()] = false;
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, [attack, gameOver, gameWon]);
-
 
   useEffect(() => {
     const gameLoop = (timestamp: number) => {
@@ -113,13 +116,13 @@ export function GameWorld() {
         if(animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
         return;
       }
-      
+
+      let hasMoved = false;
       const up = keysPressed.current['w'] || keysPressed.current['arrowup'];
       const down = keysPressed.current['s'] || keysPressed.current['arrowdown'];
       const left = keysPressed.current['a'] || keysPressed.current['arrowleft'];
       const right = keysPressed.current['d'] || keysPressed.current['arrowright'];
       
-      let hasMoved = false;
       if (up) { playerPos.current.y -= PLAYER_SPEED; hasMoved = true; }
       if (down) { playerPos.current.y += PLAYER_SPEED; hasMoved = true; }
       if (left) { playerPos.current.x -= PLAYER_SPEED; hasMoved = true; }
@@ -133,25 +136,23 @@ export function GameWorld() {
 
       // Animation logic
       if (hasMoved) {
-        if (down) { // Currently only down animation is implemented
-          if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
-            const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
-            setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
-            animationState.current.frame = nextFrame;
-            animationState.current.lastTime = timestamp;
+          if (down) { // Currently only down animation is implemented
+            if (timestamp - animationState.current.lastTime > ANIMATION_SPEED) {
+              const nextFrame = (animationState.current.frame + 1) % PLAYER_WALK_DOWN_IMGS.length;
+              setPlayerImage(PLAYER_WALK_DOWN_IMGS[nextFrame]);
+              animationState.current.frame = nextFrame;
+              animationState.current.lastTime = timestamp;
+            }
+          } else {
+            // Placeholder for other directions, reset to idle if moving but not down
+            setPlayerImage(PLAYER_IDLE_IMG);
           }
-        } else {
-          // Placeholder for other directions, reset to idle if moving but not down
-          setPlayerImage(PLAYER_IDLE_IMG);
-        }
       } else {
-        // Not moving, reset to idle
         setPlayerImage(PLAYER_IDLE_IMG);
       }
       
-      // Trigger a re-render only if the player moved.
       if (hasMoved) {
-        setTick({});
+        forceUpdate({});
       }
 
       animationFrameId.current = requestAnimationFrame(gameLoop);
