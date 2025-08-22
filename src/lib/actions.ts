@@ -17,17 +17,10 @@ const EnemySchema = z.object({
 
 export type EnemyData = z.infer<typeof EnemySchema> & { id: string };
 
-function getEnemiesCollection(userId: string) {
-    if (!userId) {
-        throw new Error("User ID is required.");
-    }
-    return collection(db, "users", userId, "enemies");
-}
+const enemiesCollection = collection(db, "enemies");
 
-export async function getEnemies(userId: string, mapId: string): Promise<EnemyData[]> {
+export async function getEnemies(mapId: string): Promise<EnemyData[]> {
   try {
-    if (!userId) return [];
-    const enemiesCollection = getEnemiesCollection(userId);
     const q = query(enemiesCollection, where("mapId", "==", mapId));
     const querySnapshot = await getDocs(q);
     const enemies = querySnapshot.docs.map(doc => ({
@@ -41,10 +34,8 @@ export async function getEnemies(userId: string, mapId: string): Promise<EnemyDa
   }
 }
 
-export async function addEnemy(userId: string, enemy: Omit<EnemyData, 'id'>): Promise<string> {
+export async function addEnemy(enemy: Omit<EnemyData, 'id'>): Promise<string> {
   try {
-    if (!userId) throw new Error("User not authenticated");
-    const enemiesCollection = getEnemiesCollection(userId);
     const docRef = await addDoc(enemiesCollection, enemy);
     return docRef.id;
   } catch (error) {
@@ -53,10 +44,9 @@ export async function addEnemy(userId: string, enemy: Omit<EnemyData, 'id'>): Pr
   }
 }
 
-export async function updateEnemyPosition(userId: string, id: string, x: number, y: number) {
+export async function updateEnemyPosition(id: string, x: number, y: number) {
   try {
-    if (!userId) throw new Error("User not authenticated");
-    const enemyRef = doc(db, "users", userId, "enemies", id);
+    const enemyRef = doc(db, "enemies", id);
     await updateDoc(enemyRef, {
       "pos.x": x,
       "pos.y": y,
@@ -67,10 +57,9 @@ export async function updateEnemyPosition(userId: string, id: string, x: number,
   }
 }
 
-export async function deleteEnemy(userId: string, id: string) {
+export async function deleteEnemy(id: string) {
     try {
-        if (!userId) throw new Error("User not authenticated");
-        await deleteDoc(doc(db, "users", userId, "enemies", id));
+        await deleteDoc(doc(db, "enemies", id));
     } catch (error) {
         console.error("Error deleting enemy: ", error);
         throw new Error("Failed to delete enemy");

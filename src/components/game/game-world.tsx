@@ -83,15 +83,11 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
 
   useEffect(() => {
     async function fetchEnemies() {
-        if (!user) {
-          setEnemies([]);
-          return;
-        };
-        const fetchedEnemies = await getEnemies(user.uid, mapId);
+        const fetchedEnemies = await getEnemies(mapId);
         setEnemies(fetchedEnemies);
     }
     fetchEnemies();
-  }, [mapId, user]);
+  }, [mapId]);
 
   const attack = useCallback(() => {
     if (isAttacking || isEditMode || !user) return;
@@ -127,7 +123,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
             if (enemies.length > 0 && remaining.length === 0) {
                 setGameWon(true);
             }
-            killedEnemyIds.forEach(id => deleteEnemy(user.uid, id));
+            killedEnemyIds.forEach(id => deleteEnemy(id));
             return remaining;
         });
     }, ATTACK_DURATION);
@@ -255,7 +251,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         }
 
         if (enemyToDelete) {
-            await deleteEnemy(user.uid, enemyToDelete.id);
+            await deleteEnemy(enemyToDelete.id);
             setEnemies(currentEnemies => currentEnemies.filter(en => en.id !== enemyToDelete!.id));
         }
         return;
@@ -271,7 +267,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         mapId: mapId,
     };
 
-    const newId = await addEnemy(user.uid, newEnemyData);
+    const newId = await addEnemy(newEnemyData);
     const newEnemy: EnemyState = { ...newEnemyData, id: newId };
     setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
   };
