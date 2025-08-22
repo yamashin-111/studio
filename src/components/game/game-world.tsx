@@ -14,6 +14,7 @@ import {
   ENEMY_MAX_HEALTH 
 } from "./game-elements";
 import { getEnemies, addEnemy, deleteEnemy, EnemyData } from "@/lib/actions";
+import { Compass } from "lucide-react";
 
 // Constants
 const PLAYER_SPEED = 10;
@@ -23,6 +24,7 @@ const ATTACK_RANGE = 60;
 const PLAYER_DAMAGE = 25;
 const ANIMATION_SPEED = 200; // ms per frame
 const MOVEMENT_INTERVAL = 50;
+const MAP_GRID_SIZE = 3;
 
 // Image paths
 const PLAYER_IDLE_DOWN_IMG = "/images/char1/image_(3-2).png";
@@ -49,6 +51,7 @@ const PLAYER_WALK_LEFT_IMGS = [
 
 // Types
 type Position = { x: number; y: number };
+type MapCoord = { x: number; y: number };
 type EnemyState = EnemyData;
 type Direction = "up" | "down" | "left" | "right";
 
@@ -58,6 +61,7 @@ interface GameWorldProps {
 }
 
 export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
+  const [mapCoord, setMapCoord] = useState<MapCoord>({ x: 1, y: 1 });
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
@@ -73,13 +77,16 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
   
   const keysPressed = useRef<{ [key: string]: boolean }>({});
 
+  const mapId = `${mapCoord.x}-${mapCoord.y}`;
+
   useEffect(() => {
     async function fetchEnemies() {
-        const fetchedEnemies = await getEnemies();
+        setEnemies([]);
+        const fetchedEnemies = await getEnemies(mapId);
         setEnemies(fetchedEnemies);
     }
     fetchEnemies();
-  }, []);
+  }, [mapId]);
 
   const attack = useCallback(() => {
     if (isAttacking || isEditMode) return;
@@ -112,14 +119,14 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         setIsAttacking(false);
         setEnemies(currentEnemies => {
             const remaining = currentEnemies.filter(e => e.health > 0);
-            if (remaining.length === 0) {
+            if (enemies.length > 0 && remaining.length === 0) {
                 setGameWon(true);
             }
-             killedEnemyIds.forEach(id => deleteEnemy(id));
+            killedEnemyIds.forEach(id => deleteEnemy(id));
             return remaining;
         });
     }, ATTACK_DURATION);
-  }, [isAttacking, playerPos, isEditMode]);
+  }, [isAttacking, playerPos, isEditMode, enemies.length]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -145,8 +152,24 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
 
         if (gameAreaRef.current) {
             const rect = gameAreaRef.current.getBoundingClientRect();
-            newPos.x = Math.max(0, Math.min(newPos.x, rect.width - PLAYER_SIZE));
-            newPos.y = Math.max(0, Math.min(newPos.y, rect.height - PLAYER_SIZE));
+            
+            // Map transition logic
+            if (newPos.x < 0) { // Move left
+                setMapCoord(c => ({ x: Math.max(0, c.x - 1), y: c.y }));
+                return { ...newPos, x: rect.width - PLAYER_SIZE };
+            }
+            if (newPos.x > rect.width - PLAYER_SIZE) { // Move right
+                setMapCoord(c => ({ x: Math.min(MAP_GRID_SIZE - 1, c.x + 1), y: c.y }));
+                return { ...newPos, x: 0 };
+            }
+            if (newPos.y < 0) { // Move up
+                setMapCoord(c => ({ x: c.x, y: Math.max(0, c.y - 1) }));
+                return { ...newPos, y: rect.height - PLAYER_SIZE };
+            }
+            if (newPos.y > rect.height - PLAYER_SIZE) { // Move down
+                setMapCoord(c => ({ x: c.x, y: Math.min(MAP_GRID_SIZE - 1, c.y + 1) }));
+                return { ...newPos, y: 0 };
+            }
         }
 
         const timestamp = Date.now();
@@ -234,7 +257,6 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         return;
     }
 
-
     // Add new enemy
     const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
     const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
@@ -242,13 +264,21 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
     const newEnemyData = {
         pos: { x, y },
         health: ENEMY_MAX_HEALTH,
-        imageSrc: selectedSprite
+        imageSrc: selectedSprite,
+        mapId: mapId,
     };
 
     const newId = await addEnemy(newEnemyData);
     const newEnemy: EnemyState = { ...newEnemyData, id: newId };
     setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
   };
+
+  const MapIndicator = () => (
+    <div className="absolute top-4 right-4 flex items-center gap-2 p-2 bg-card/80 rounded-lg shadow-lg z-20">
+        <Compass className="text-primary"/>
+        <span className="font-bold text-sm tabular-nums">MAP: ({mapCoord.x}, {mapCoord.y})</span>
+    </div>
+  );
 
 
   if (gameOver) {
@@ -267,12 +297,13 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         onClick={handleGameAreaClick}
         style={{ cursor: isEditMode ? 'copy' : 'default' }}
       >
-        <Image src="https://placehold.co/1280x720.png" layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
+        <Image src={`https://placehold.co/1280x720.png?text=Map+${mapId}`} layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
         <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} imageSrc={enemy.imageSrc} />
         ))}
         <HUD health={playerHealth} />
+        <MapIndicator />
 
         {gameWon && !isEditMode && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-30">

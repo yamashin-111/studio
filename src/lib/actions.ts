@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { db } from '@/lib/firebase';
-import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 const EnemySchema = z.object({
   pos: z.object({
@@ -12,13 +12,15 @@ const EnemySchema = z.object({
   }),
   health: z.number(),
   imageSrc: z.string(),
+  mapId: z.string(), // e.g., "1-1"
 });
 
 export type EnemyData = z.infer<typeof EnemySchema> & { id: string };
 
-export async function getEnemies(): Promise<EnemyData[]> {
+export async function getEnemies(mapId: string): Promise<EnemyData[]> {
   try {
-    const querySnapshot = await getDocs(collection(db, "enemies"));
+    const q = query(collection(db, "enemies"), where("mapId", "==", mapId));
+    const querySnapshot = await getDocs(q);
     const enemies = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
