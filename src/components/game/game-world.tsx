@@ -15,6 +15,7 @@ import {
 } from "./game-elements";
 import { getEnemies, addEnemy, deleteEnemy, EnemyData } from "@/lib/actions";
 import { Compass } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 // Constants
 const PLAYER_SPEED = 10;
@@ -61,6 +62,7 @@ interface GameWorldProps {
 }
 
 export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
+  const { user } = useAuth();
   const [mapCoord, setMapCoord] = useState<MapCoord>({ x: 1, y: 1 });
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
@@ -81,15 +83,18 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
 
   useEffect(() => {
     async function fetchEnemies() {
-        setEnemies([]);
-        const fetchedEnemies = await getEnemies(mapId);
+        if (!user) {
+          setEnemies([]);
+          return;
+        };
+        const fetchedEnemies = await getEnemies(user.uid, mapId);
         setEnemies(fetchedEnemies);
     }
     fetchEnemies();
-  }, [mapId]);
+  }, [mapId, user]);
 
   const attack = useCallback(() => {
-    if (isAttacking || isEditMode) return;
+    if (isAttacking || isEditMode || !user) return;
     const now = Date.now();
     if (now - lastAttackTime.current < ATTACK_COOLDOWN) return;
 
@@ -122,11 +127,11 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
             if (enemies.length > 0 && remaining.length === 0) {
                 setGameWon(true);
             }
-            killedEnemyIds.forEach(id => deleteEnemy(id));
+            killedEnemyIds.forEach(id => deleteEnemy(user.uid, id));
             return remaining;
         });
     }, ATTACK_DURATION);
-  }, [isAttacking, playerPos, isEditMode, enemies.length]);
+  }, [isAttacking, playerPos, isEditMode, enemies.length, user]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -233,9 +238,8 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
   }, [gameOver, gameWon, attack, isEditMode]);
 
   const handleGameAreaClick = async (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isEditMode || !gameAreaRef.current) return;
+    if (!isEditMode || !gameAreaRef.current || !user) return;
     
-    // Check if clicking on an existing enemy to delete
     const rect = gameAreaRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
@@ -251,13 +255,12 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         }
 
         if (enemyToDelete) {
-            await deleteEnemy(enemyToDelete.id);
+            await deleteEnemy(user.uid, enemyToDelete.id);
             setEnemies(currentEnemies => currentEnemies.filter(en => en.id !== enemyToDelete!.id));
         }
         return;
     }
 
-    // Add new enemy
     const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
     const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
     
@@ -268,7 +271,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         mapId: mapId,
     };
 
-    const newId = await addEnemy(newEnemyData);
+    const newId = await addEnemy(user.uid, newEnemyData);
     const newEnemy: EnemyState = { ...newEnemyData, id: newId };
     setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
   };
