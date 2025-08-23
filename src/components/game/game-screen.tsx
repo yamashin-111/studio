@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { GameWorld } from "@/components/game/game-world";
 import {
   Card,
@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Gamepad2, Pencil, Trash2, LogIn, LogOut } from "lucide-react";
+import { Gamepad2, Pencil, Trash2, LogOut } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -27,6 +27,10 @@ export function GameScreen() {
   const handleEditModeChange = (checked: boolean) => {
     setIsEditMode(checked);
   }
+
+  const canEdit = useMemo(() => {
+    return user?.providerData?.some(p => p.providerId === 'password') ?? false;
+  }, [user]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
@@ -53,7 +57,7 @@ export function GameScreen() {
                 Editor
               </CardTitle>
               <CardDescription>
-                Toggle edit mode to place enemies.
+                Toggle edit mode to place enemies. (Admin only)
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -62,10 +66,11 @@ export function GameScreen() {
                   id="edit-mode"
                   checked={isEditMode}
                   onCheckedChange={handleEditModeChange}
+                  disabled={!canEdit}
                 />
-                <Label htmlFor="edit-mode">Edit Mode</Label>
+                <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>Edit Mode</Label>
               </div>
-              {isEditMode && (
+              {(isEditMode && canEdit) && (
                 <div>
                   <Label className="mb-2 block">Enemy Sprite</Label>
                   <RadioGroup
