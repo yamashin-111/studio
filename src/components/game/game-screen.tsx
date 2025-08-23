@@ -10,15 +10,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Gamepad2, Pencil, Trash2, LogOut } from "lucide-react";
+import { Gamepad2, Pencil, Trash2, LogOut, MessageSquare } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from "next/image";
-import { ENEMY_SPRITES } from "@/components/game/game-elements";
+import { ENEMY_SPRITES, ALLY_SPRITES } from "@/components/game/game-elements";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { updateMapData, MapData } from "@/lib/actions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
 const MAP_BACKGROUNDS = [
     "https://placehold.co/1280x720.png?text=Grassy+Plains",
@@ -37,7 +39,10 @@ const MAP_BACKGROUND_HINTS: {[key: string]: string} = {
 
 export function GameScreen() {
   const [isEditMode, setIsEditMode] = useState(false);
+  const [editTab, setEditTab] = useState("enemies");
   const [selectedEnemySprite, setSelectedEnemySprite] = useState(ENEMY_SPRITES[0]);
+  const [selectedAllySprite, setSelectedAllySprite] = useState(ALLY_SPRITES[0]);
+  const [allyMessage, setAllyMessage] = useState("こんにちは！");
   const [selectedBackground, setSelectedBackground] = useState(MAP_BACKGROUNDS[0]);
   const { user, signOut } = useAuth();
 
@@ -84,7 +89,10 @@ export function GameScreen() {
         <div className="md:col-span-2">
           <GameWorld 
             isEditMode={isEditMode} 
-            selectedSprite={selectedEnemySprite} 
+            editModeEntity={editTab}
+            selectedEnemySprite={selectedEnemySprite} 
+            selectedAllySprite={selectedAllySprite}
+            allyMessage={allyMessage}
             selectedBackground={selectedBackground}
             onMapDataUpdate={handleMapDataUpdate}
             onCurrentMapDataChange={handleCurrentMapDataChange}
@@ -98,7 +106,7 @@ export function GameScreen() {
                 エディター
               </CardTitle>
               <CardDescription>
-                編集モードを切り替えて、敵の配置やマップの背景を変更します。（管理者のみ）
+                編集モードを切り替えて、敵や味方の配置、マップの背景を変更します。（管理者のみ）
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -113,32 +121,76 @@ export function GameScreen() {
                 <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>編集モード</Label>
               </div>
               {isEditMode && canEdit && (
-                <div className="space-y-4">
-                  <div>
-                    <Label className="mb-2 block">敵のスプライト</Label>
-                    <RadioGroup
-                      value={selectedEnemySprite}
-                      onValueChange={setSelectedEnemySprite}
-                      className="grid grid-cols-4 gap-2"
-                    >
-                      {ENEMY_SPRITES.map((sprite) => (
-                        <Label
-                          key={sprite}
-                          htmlFor={sprite}
-                          className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
-                        >
-                          <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
-                          <Image
-                            src={sprite}
-                            alt="敵のスプライト"
-                            width={40}
-                            height={40}
-                            className="rounded-md"
-                          />
-                        </Label>
-                      ))}
-                    </RadioGroup>
-                  </div>
+                <Tabs value={editTab} onValueChange={setEditTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="enemies">敵</TabsTrigger>
+                    <TabsTrigger value="allies">味方</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="enemies" className="space-y-4 pt-4">
+                    <div>
+                      <Label className="mb-2 block">敵のスプライト</Label>
+                      <RadioGroup
+                        value={selectedEnemySprite}
+                        onValueChange={setSelectedEnemySprite}
+                        className="grid grid-cols-4 gap-2"
+                      >
+                        {ENEMY_SPRITES.map((sprite) => (
+                          <Label
+                            key={sprite}
+                            htmlFor={sprite}
+                            className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
+                          >
+                            <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
+                            <Image
+                              src={sprite}
+                              alt="敵のスプライト"
+                              width={40}
+                              height={40}
+                              className="rounded-md"
+                            />
+                          </Label>
+                        ))}
+                      </RadioGroup>
+                    </div>
+                  </TabsContent>
+                  <TabsContent value="allies" className="space-y-4 pt-4">
+                     <div>
+                      <Label className="mb-2 block">味方のスプライト</Label>
+                      <RadioGroup
+                        value={selectedAllySprite}
+                        onValueChange={setSelectedAllySprite}
+                        className="grid grid-cols-4 gap-2"
+                      >
+                        {ALLY_SPRITES.map((sprite) => (
+                          <Label
+                            key={sprite}
+                            htmlFor={sprite}
+                            className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
+                          >
+                            <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
+                            <Image
+                              src={sprite}
+                              alt="味方のスプライト"
+                              width={40}
+                              height={40}
+                              className="rounded-md"
+                            />
+                          </Label>
+                        ))}
+                      </RadioGroup>
+                    </div>
+                    <div>
+                      <Label htmlFor="ally-message" className="mb-2 block flex items-center gap-2">
+                        <MessageSquare/>
+                        メッセージ
+                      </Label>
+                      <Textarea id="ally-message" value={allyMessage} onChange={(e) => setAllyMessage(e.target.value)} placeholder="味方のセリフを入力..."/>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              )}
+               {isEditMode && canEdit && (
+                <div className="mt-6 space-y-4">
                    <div>
                     <Label className="mb-2 block">マップの背景</Label>
                     <RadioGroup
@@ -183,16 +235,16 @@ export function GameScreen() {
                   <span className="font-semibold w-24 inline-block">移動:</span> W, A, S, D または矢印キー
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block">攻撃:</span> スペースバー
+                  <span className="font-semibold w-24 inline-block">攻撃/会話:</span> スペースバー
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block">敵を配置:</span> クリック (編集モード時)
+                  <span className="font-semibold w-24 inline-block">キャラ配置:</span> クリック (編集モード時)
                 </li>
                  <li>
                   <span className="font-semibold w-24 inline-block">背景を変更:</span> 背景を選択 (編集モード時)
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />敵を削除:</span> Shift + クリック (敵の上)
+                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />キャラ削除:</span> Shift + クリック (キャラの上)
                 </li>
               </ul>
             </CardContent>

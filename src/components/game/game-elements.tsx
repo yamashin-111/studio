@@ -7,6 +7,7 @@ import Image from "next/image";
 
 export const PLAYER_SIZE = 40;
 export const ENEMY_SIZE = 40;
+export const ALLY_SIZE = 40;
 export const PLAYER_MAX_HEALTH = 100;
 export const ENEMY_MAX_HEALTH = 50;
 
@@ -16,6 +17,14 @@ export const ENEMY_SPRITES = [
     "/images/enemy1/image_(3-2).png",
     "/images/enemy1/image_(4-2).png",
 ];
+
+export const ALLY_SPRITES = [
+    "/images/ally1/image_(1-2).png",
+    "/images/ally1/image_(2-2).png",
+    "/images/ally1/image_(3-2).png",
+    "/images/ally1/image_(4-2).png",
+];
+
 
 type Position = { x: number; y: number };
 
@@ -75,6 +84,40 @@ export const EnemyCharacter = ({ pos, health, imageSrc }: { pos: Position, healt
     <Progress value={(health / ENEMY_MAX_HEALTH) * 100} className="absolute -top-3 w-full h-1 bg-muted/50" aria-label={`敵の体力: ${health}`} />
   </div>
 );
+
+const SpeechBubble = ({ message, onClose }: { message: string, onClose: () => void }) => (
+    <div 
+        className="absolute bottom-full mb-2 w-max max-w-xs bg-white text-black p-3 rounded-lg shadow-lg text-sm z-50 cursor-pointer"
+        onClick={onClose}
+    >
+        {message}
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-0 h-0 border-l-8 border-l-transparent border-r-8 border-r-transparent border-t-8 border-t-white" />
+    </div>
+);
+
+
+export const AllyCharacter = ({ pos, imageSrc, message, showMessage, onMessageClose }: { pos: Position, imageSrc: string, message: string, showMessage: boolean, onMessageClose: () => void }) => (
+  <div
+    className="absolute"
+    style={{
+      left: pos.x,
+      top: pos.y,
+      width: ALLY_SIZE,
+      height: ALLY_SIZE,
+    }}
+    aria-label="味方キャラクター"
+  >
+    <Image
+        src={imageSrc}
+        alt="Ally"
+        width={ALLY_SIZE}
+        height={ALLY_SIZE}
+        className="rounded-md"
+    />
+    {showMessage && <SpeechBubble message={message} onClose={onMessageClose}/>}
+  </div>
+);
+
 
 export const HUD = ({ health }: { health: number }) => (
   <div className="absolute top-4 left-4 flex items-center gap-2 p-2 bg-card/80 rounded-lg shadow-lg z-20">

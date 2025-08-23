@@ -17,6 +17,19 @@ const EnemySchema = z.object({
 
 export type EnemyData = z.infer<typeof EnemySchema> & { id: string };
 
+const AllySchema = z.object({
+  pos: z.object({
+    x: z.number(),
+    y: z.number(),
+  }),
+  message: z.string(),
+  imageSrc: z.string(),
+  mapId: z.string(),
+});
+
+export type AllyData = z.infer<typeof AllySchema> & { id: string };
+
+
 const MapSchema = z.object({
     backgroundSrc: z.string(),
 });
@@ -24,6 +37,7 @@ const MapSchema = z.object({
 export type MapData = z.infer<typeof MapSchema>;
 
 const enemiesCollection = collection(db, "enemies");
+const allysCollection = collection(db, "allys");
 const mapsCollection = collection(db, "maps");
 const DEFAULT_BACKGROUND = "https://placehold.co/1280x720.png?text=Grassy+Plains";
 
@@ -60,6 +74,41 @@ export async function deleteEnemy(id: string) {
         throw new Error("Failed to delete enemy");
     }
 }
+
+export async function getAllys(mapId: string): Promise<AllyData[]> {
+  try {
+    const q = query(allysCollection, where("mapId", "==", mapId));
+    const querySnapshot = await getDocs(q);
+    const allys = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    } as AllyData));
+    return allys;
+  } catch (error) {
+    console.error("Error fetching allys: ", error);
+    return [];
+  }
+}
+
+export async function addAlly(ally: Omit<AllyData, 'id'>): Promise<string> {
+  try {
+    const docRef = await addDoc(allysCollection, ally);
+    return docRef.id;
+  } catch (error) {
+    console.error("Error adding ally: ", error);
+    throw new Error("Failed to add ally");
+  }
+}
+
+export async function deleteAlly(id: string) {
+    try {
+        await deleteDoc(doc(db, "allys", id));
+    } catch (error) {
+        console.error("Error deleting ally: ", error);
+        throw new Error("Failed to delete ally");
+    }
+}
+
 
 export async function getMapData(mapId: string): Promise<MapData> {
     try {

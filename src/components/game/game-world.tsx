@@ -7,13 +7,19 @@ import { Card } from "@/components/ui/card";
 import { 
   Player, 
   EnemyCharacter, 
+  AllyCharacter,
   HUD, 
   PLAYER_SIZE, 
   ENEMY_SIZE, 
+  ALLY_SIZE,
   PLAYER_MAX_HEALTH, 
   ENEMY_MAX_HEALTH 
 } from "./game-elements";
-import { getEnemies, addEnemy, deleteEnemy, EnemyData, getMapData, MapData } from "@/lib/actions";
+import { 
+    getEnemies, addEnemy, deleteEnemy, EnemyData, 
+    getAllys, addAlly, deleteAlly, AllyData,
+    getMapData, MapData 
+} from "@/lib/actions";
 import { Compass } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -22,6 +28,7 @@ const PLAYER_SPEED = 10;
 const ATTACK_DURATION = 200;
 const ATTACK_COOLDOWN = 500;
 const ATTACK_RANGE = 60;
+const INTERACTION_RANGE = 60;
 const PLAYER_DAMAGE = 25;
 const ANIMATION_SPEED = 200; // ms per frame
 const MOVEMENT_INTERVAL = 50;
@@ -54,11 +61,16 @@ const PLAYER_WALK_LEFT_IMGS = [
 type Position = { x: number; y: number };
 type MapCoord = { x: number; y: number };
 type EnemyState = EnemyData;
+type AllyState = AllyData & { showMessage: boolean };
 type Direction = "up" | "down" | "left" | "right";
+type EditModeEntity = "enemies" | "allies";
 
 interface GameWorldProps {
   isEditMode: boolean;
-  selectedSprite: string;
+  editModeEntity: EditModeEntity;
+  selectedEnemySprite: string;
+  selectedAllySprite: string;
+  allyMessage: string;
   selectedBackground: string;
   onMapDataUpdate: (mapId: string, backgroundSrc: string) => Promise<void>;
   onCurrentMapDataChange: (mapData: MapData) => void;
@@ -66,7 +78,10 @@ interface GameWorldProps {
 
 export function GameWorld({ 
     isEditMode, 
-    selectedSprite, 
+    editModeEntity,
+    selectedEnemySprite, 
+    selectedAllySprite,
+    allyMessage,
     selectedBackground,
     onMapDataUpdate,
     onCurrentMapDataChange
@@ -79,6 +94,7 @@ export function GameWorld({
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
   const [lastDirection, setLastDirection] = useState<Direction>("down");
   const [enemies, setEnemies] = useState<EnemyState[]>([]);
+  const [allys, setAllys] = useState<AllyState[]>([]);
   const [isAttacking, setIsAttacking] = useState(false);
   const [gameWon, setGameWon] = useState(false);
   const [gameOver, setGameOver] = useState(false);
@@ -92,15 +108,18 @@ export function GameWorld({
   const mapId = `${mapCoord.x}-${mapCoord.y}`;
 
   useEffect(() => {
-    async function fetchMapAndEnemies() {
+    async function fetchMapData() {
         const currentMapData = await getMapData(mapId);
         setMapData(currentMapData);
         onCurrentMapDataChange(currentMapData);
         
         const fetchedEnemies = await getEnemies(mapId);
         setEnemies(fetchedEnemies);
+
+        const fetchedAllys = await getAllys(mapId);
+        setAllys(fetchedAllys.map(a => ({...a, showMessage: false})));
     }
-    fetchMapAndEnemies();
+    fetchMapData();
   }, [mapId, onCurrentMapDataChange]);
   
   useEffect(() => {
@@ -112,14 +131,31 @@ export function GameWorld({
   }, [isEditMode, selectedBackground, mapId, mapData, onMapDataUpdate]);
 
 
-  const attack = useCallback(() => {
+  const attackOrInteract = useCallback(() => {
     if (isAttacking || isEditMode || !user) return;
     const now = Date.now();
     if (now - lastAttackTime.current < ATTACK_COOLDOWN) return;
-
+    
     lastAttackTime.current = now;
-    setIsAttacking(true);
 
+    // Check for ally interaction first
+    let interactedWithAlly = false;
+    for (const ally of allys) {
+        const distance = Math.sqrt(
+          Math.pow((playerPos.x + PLAYER_SIZE / 2) - (ally.pos.x + ALLY_SIZE / 2), 2) + 
+          Math.pow((playerPos.y + PLAYER_SIZE / 2) - (ally.pos.y + ALLY_SIZE / 2), 2)
+        );
+        if (distance < INTERACTION_RANGE) {
+            setAllys(currentAllys => currentAllys.map(a => a.id === ally.id ? {...a, showMessage: true} : {...a, showMessage: false}));
+            interactedWithAlly = true;
+            break;
+        }
+    }
+
+    if (interactedWithAlly) return;
+
+    // If no ally interaction, perform attack
+    setIsAttacking(true);
     const killedEnemyIds: string[] = [];
     setEnemies(currentEnemies => 
       currentEnemies.map(enemy => {
@@ -150,7 +186,7 @@ export function GameWorld({
             return remaining;
         });
     }, ATTACK_DURATION);
-  }, [isAttacking, playerPos, isEditMode, enemies.length, user]);
+  }, [isAttacking, playerPos, isEditMode, enemies.length, user, allys]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -248,7 +284,7 @@ export function GameWorld({
         
         if (key === ' ') {
             e.preventDefault();
-            attack();
+            attackOrInteract();
         } else {
            keysPressed.current[key] = true;
         }
@@ -266,7 +302,7 @@ export function GameWorld({
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [gameOver, gameWon, attack, isEditMode]);
+  }, [gameOver, gameWon, attackOrInteract, isEditMode]);
 
   const handleGameAreaClick = async (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isEditMode || !gameAreaRef.current || !user) return;
@@ -276,36 +312,71 @@ export function GameWorld({
     const clickY = e.clientY - rect.top;
 
     if (e.shiftKey) {
-        let enemyToDelete: EnemyState | null = null;
-        for (const enemy of enemies) {
-            if (clickX >= enemy.pos.x && clickX <= enemy.pos.x + ENEMY_SIZE &&
-                clickY >= enemy.pos.y && clickY <= enemy.pos.y + ENEMY_SIZE) {
-                enemyToDelete = enemy;
-                break;
+        if (editModeEntity === 'enemies') {
+            let enemyToDelete: EnemyState | null = null;
+            for (const enemy of enemies) {
+                if (clickX >= enemy.pos.x && clickX <= enemy.pos.x + ENEMY_SIZE &&
+                    clickY >= enemy.pos.y && clickY <= enemy.pos.y + ENEMY_SIZE) {
+                    enemyToDelete = enemy;
+                    break;
+                }
             }
-        }
-
-        if (enemyToDelete) {
-            await deleteEnemy(enemyToDelete.id);
-            setEnemies(currentEnemies => currentEnemies.filter(en => en.id !== enemyToDelete!.id));
+            if (enemyToDelete) {
+                await deleteEnemy(enemyToDelete.id);
+                setEnemies(currentEnemies => currentEnemies.filter(en => en.id !== enemyToDelete!.id));
+            }
+        } else if (editModeEntity === 'allies') {
+            let allyToDelete: AllyState | null = null;
+            for (const ally of allys) {
+                if (clickX >= ally.pos.x && clickX <= ally.pos.x + ALLY_SIZE &&
+                    clickY >= ally.pos.y && clickY <= ally.pos.y + ALLY_SIZE) {
+                    allyToDelete = ally;
+                    break;
+                }
+            }
+            if (allyToDelete) {
+                await deleteAlly(allyToDelete.id);
+                setAllys(currentAllys => currentAllys.filter(al => al.id !== allyToDelete!.id));
+            }
         }
         return;
     }
 
-    const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
-    const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
-    
-    const newEnemyData = {
-        pos: { x, y },
-        health: ENEMY_MAX_HEALTH,
-        imageSrc: selectedSprite,
-        mapId: mapId,
-    };
+    if (editModeEntity === 'enemies') {
+        const x = e.clientX - rect.left - (ENEMY_SIZE / 2);
+        const y = e.clientY - rect.top - (ENEMY_SIZE / 2);
+        
+        const newEnemyData = {
+            pos: { x, y },
+            health: ENEMY_MAX_HEALTH,
+            imageSrc: selectedEnemySprite,
+            mapId: mapId,
+        };
 
-    const newId = await addEnemy(newEnemyData);
-    const newEnemy: EnemyState = { ...newEnemyData, id: newId };
-    setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
+        const newId = await addEnemy(newEnemyData);
+        const newEnemy: EnemyState = { ...newEnemyData, id: newId };
+        setEnemies(currentEnemies => [...currentEnemies, newEnemy]);
+    } else if (editModeEntity === 'allies') {
+        const x = e.clientX - rect.left - (ALLY_SIZE / 2);
+        const y = e.clientY - rect.top - (ALLY_SIZE / 2);
+        
+        const newAllyData = {
+            pos: { x, y },
+            message: allyMessage,
+            imageSrc: selectedAllySprite,
+            mapId: mapId,
+        };
+
+        const newId = await addAlly(newAllyData);
+        const newAlly: AllyState = { ...newAllyData, id: newId, showMessage: false };
+        setAllys(currentAllys => [...currentAllys, newAlly]);
+    }
   };
+  
+  const closeMessage = (allyId: string) => {
+      setAllys(currentAllys => currentAllys.map(a => a.id === allyId ? {...a, showMessage: false} : a));
+  };
+
 
   const MapIndicator = () => (
     <div className="absolute top-4 right-4 flex items-center gap-2 p-2 bg-card/80 rounded-lg shadow-lg z-20">
@@ -338,6 +409,17 @@ export function GameWorld({
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} imageSrc={enemy.imageSrc} />
         ))}
+        {allys.map((ally) => (
+            <AllyCharacter 
+                key={ally.id}
+                pos={ally.pos}
+                imageSrc={ally.imageSrc}
+                message={ally.message}
+                showMessage={ally.showMessage}
+                onMessageClose={() => closeMessage(ally.id)}
+            />
+        ))}
+
         <HUD health={playerHealth} />
         <MapIndicator />
 
