@@ -155,21 +155,33 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
             const rect = gameAreaRef.current.getBoundingClientRect();
             
             // Map transition logic
-            if (newPos.x < 0) { // Move left
-                setMapCoord(c => ({ x: Math.max(0, c.x - 1), y: c.y }));
-                return { ...newPos, x: rect.width - PLAYER_SIZE };
+            if (newPos.x < 0) { // Try to move left
+                if (mapCoord.x > 0) {
+                    setMapCoord(c => ({ x: c.x - 1, y: c.y }));
+                    return { ...newPos, x: rect.width - PLAYER_SIZE };
+                }
+                newPos.x = 0; // Clamp position
             }
-            if (newPos.x > rect.width - PLAYER_SIZE) { // Move right
-                setMapCoord(c => ({ x: Math.min(MAP_GRID_SIZE - 1, c.x + 1), y: c.y }));
-                return { ...newPos, x: 0 };
+            if (newPos.x > rect.width - PLAYER_SIZE) { // Try to move right
+                if (mapCoord.x < MAP_GRID_SIZE - 1) {
+                    setMapCoord(c => ({ x: c.x + 1, y: c.y }));
+                    return { ...newPos, x: 0 };
+                }
+                newPos.x = rect.width - PLAYER_SIZE; // Clamp position
             }
-            if (newPos.y < 0) { // Move up
-                setMapCoord(c => ({ x: c.x, y: Math.max(0, c.y - 1) }));
-                return { ...newPos, y: rect.height - PLAYER_SIZE };
+            if (newPos.y < 0) { // Try to move up
+                if (mapCoord.y > 0) {
+                    setMapCoord(c => ({ x: c.x, y: c.y - 1 }));
+                    return { ...newPos, y: rect.height - PLAYER_SIZE };
+                }
+                newPos.y = 0; // Clamp position
             }
-            if (newPos.y > rect.height - PLAYER_SIZE) { // Move down
-                setMapCoord(c => ({ x: c.x, y: Math.min(MAP_GRID_SIZE - 1, c.y + 1) }));
-                return { ...newPos, y: 0 };
+            if (newPos.y > rect.height - PLAYER_SIZE) { // Try to move down
+                if (mapCoord.y < MAP_GRID_SIZE - 1) {
+                    setMapCoord(c => ({ x: c.x, y: c.y + 1 }));
+                    return { ...newPos, y: 0 };
+                }
+                newPos.y = rect.height - PLAYER_SIZE; // Clamp position
             }
         }
 
@@ -203,7 +215,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
     }, MOVEMENT_INTERVAL);
 
     return () => clearInterval(gameLoop);
-  }, [lastDirection, isEditMode]);
+  }, [mapCoord.x, mapCoord.y, lastDirection, isEditMode]);
 
 
   useEffect(() => {
