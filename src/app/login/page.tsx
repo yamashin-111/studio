@@ -13,6 +13,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -43,11 +52,66 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+
+function EmailPasswordForm({
+  action,
+  buttonText,
+  onSubmit,
+  isProcessing,
+}: {
+  action: "login" | "signup";
+  buttonText: string;
+  onSubmit: (email: string, pass: string) => Promise<void>;
+  isProcessing: boolean;
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onSubmit(email, password);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor={`email-${action}`}>Email</Label>
+        <Input
+          id={`email-${action}`}
+          type="email"
+          placeholder="m@example.com"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          disabled={isProcessing}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`password-${action}`}>Password</Label>
+        <Input
+          id={`password-${action}`}
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={isProcessing}
+        />
+      </div>
+      <Button type="submit" className="w-full" disabled={isProcessing}>
+        {isProcessing && <Loader2 className="animate-spin mr-2 h-4 w-4" />}
+        {buttonText}
+      </Button>
+    </form>
+  );
+}
+
+
 export default function LoginPage() {
-  const { user, loading, signInWithGoogle } = useAuth();
+  const { user, loading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isProcessingGoogle, setIsProcessingGoogle] = useState(false);
+  const [isProcessingEmail, setIsProcessingEmail] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
@@ -66,6 +130,31 @@ export default function LoginPage() {
         setIsProcessingGoogle(false);
     }
   }
+
+  const handleEmailSignIn = async (email: string, password: string) => {
+      setError(null);
+      setIsProcessingEmail(true);
+      try {
+          await signInWithEmail(email, password);
+      } catch (err: any) {
+          setError(err.message);
+      } finally {
+          setIsProcessingEmail(false);
+      }
+  }
+
+  const handleEmailSignUp = async (email: string, password: string) => {
+      setError(null);
+      setIsProcessingEmail(true);
+      try {
+          await signUpWithEmail(email, password);
+      } catch (err: any) {
+          setError(err.message);
+      } finally {
+          setIsProcessingEmail(false);
+      }
+  }
+
 
   if (loading || user) {
     return (
@@ -88,13 +177,44 @@ export default function LoginPage() {
             <CardHeader>
                 <CardTitle>Login or Sign Up</CardTitle>
                 <CardDescription>
-                  Join the adventure with your Google account.
+                  Join the adventure to continue.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                 <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle}>
+                 <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle || isProcessingEmail}>
                  {isProcessingGoogle ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Continue with Google
                 </Button>
+                
+                <Accordion type="single" collapsible className="w-full">
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>Continue with Email</AccordionTrigger>
+                    <AccordionContent>
+                      <Tabs defaultValue="login" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                          <TabsTrigger value="login">Login</TabsTrigger>
+                          <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="login" className="pt-4">
+                           <EmailPasswordForm 
+                            action="login"
+                            buttonText="Login"
+                            onSubmit={handleEmailSignIn}
+                            isProcessing={isProcessingEmail}
+                           />
+                        </TabsContent>
+                        <TabsContent value="signup" className="pt-4">
+                           <EmailPasswordForm 
+                            action="signup"
+                            buttonText="Sign Up"
+                            onSubmit={handleEmailSignUp}
+                            isProcessing={isProcessingEmail}
+                           />
+                        </TabsContent>
+                      </Tabs>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+
                 {error && <p className="text-sm text-destructive text-center">{error}</p>}
             </CardContent>
         </Card>
