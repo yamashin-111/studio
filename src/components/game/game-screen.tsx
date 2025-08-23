@@ -18,14 +18,30 @@ import Image from "next/image";
 import { ENEMY_SPRITES } from "@/components/game/game-elements";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { updateMapData, MapData } from "@/lib/actions";
+
+const MAP_BACKGROUNDS = [
+    "https://placehold.co/1280x720.png?text=Grassy+Plains",
+    "https://placehold.co/1280x720.png?text=Forest",
+    "https://placehold.co/1280x720.png?text=Desert",
+    "https://placehold.co/1280x720.png?text=Dungeon"
+];
+
+const MAP_BACKGROUND_HINTS: {[key: string]: string} = {
+    "https://placehold.co/1280x720.png?text=Grassy+Plains": "fantasy plains seamless",
+    "https://placehold.co/1280x720.png?text=Forest": "fantasy forest seamless",
+    "https://placehold.co/1280x720.png?text=Desert": "fantasy desert seamless",
+    "https://placehold.co/1280x720.png?text=Dungeon": "fantasy dungeon seamless",
+};
+
 
 export function GameScreen() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedEnemySprite, setSelectedEnemySprite] = useState(ENEMY_SPRITES[0]);
+  const [selectedBackground, setSelectedBackground] = useState(MAP_BACKGROUNDS[0]);
   const { user, signOut } = useAuth();
 
   const canEdit = useMemo(() => {
-    // Check if the user is authenticated and if the provider is 'password'
     return user?.providerData?.some(p => p.providerId === 'password') ?? false;
   }, [user]);
 
@@ -41,6 +57,14 @@ export function GameScreen() {
       setIsEditMode(false);
     }
   }, [canEdit]);
+
+  const handleMapDataUpdate = async (mapId: string, backgroundSrc: string) => {
+      await updateMapData(mapId, { backgroundSrc });
+  };
+  
+  const handleCurrentMapDataChange = (mapData: MapData) => {
+      setSelectedBackground(mapData.backgroundSrc);
+  };
 
 
   return (
@@ -58,7 +82,13 @@ export function GameScreen() {
       </header>
       <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
         <div className="md:col-span-2">
-          <GameWorld isEditMode={isEditMode} selectedSprite={selectedEnemySprite} />
+          <GameWorld 
+            isEditMode={isEditMode} 
+            selectedSprite={selectedEnemySprite} 
+            selectedBackground={selectedBackground}
+            onMapDataUpdate={handleMapDataUpdate}
+            onCurrentMapDataChange={handleCurrentMapDataChange}
+          />
         </div>
         <div className="flex flex-col gap-6">
           <Card className="bg-card/80">
@@ -68,7 +98,7 @@ export function GameScreen() {
                 Editor
               </CardTitle>
               <CardDescription>
-                Toggle edit mode to place enemies. (Admin only)
+                Toggle edit mode to place enemies and change map background. (Admin only)
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -83,30 +113,58 @@ export function GameScreen() {
                 <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>Edit Mode</Label>
               </div>
               {isEditMode && canEdit && (
-                <div>
-                  <Label className="mb-2 block">Enemy Sprite</Label>
-                  <RadioGroup
-                    value={selectedEnemySprite}
-                    onValueChange={setSelectedEnemySprite}
-                    className="grid grid-cols-4 gap-2"
-                  >
-                    {ENEMY_SPRITES.map((sprite) => (
-                      <Label
-                        key={sprite}
-                        htmlFor={sprite}
-                        className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
-                      >
-                        <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
-                        <Image
-                          src={sprite}
-                          alt="Enemy Sprite"
-                          width={40}
-                          height={40}
-                          className="rounded-md"
-                        />
-                      </Label>
-                    ))}
-                  </RadioGroup>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="mb-2 block">Enemy Sprite</Label>
+                    <RadioGroup
+                      value={selectedEnemySprite}
+                      onValueChange={setSelectedEnemySprite}
+                      className="grid grid-cols-4 gap-2"
+                    >
+                      {ENEMY_SPRITES.map((sprite) => (
+                        <Label
+                          key={sprite}
+                          htmlFor={sprite}
+                          className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
+                        >
+                          <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
+                          <Image
+                            src={sprite}
+                            alt="Enemy Sprite"
+                            width={40}
+                            height={40}
+                            className="rounded-md"
+                          />
+                        </Label>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                   <div>
+                    <Label className="mb-2 block">Map Background</Label>
+                    <RadioGroup
+                      value={selectedBackground}
+                      onValueChange={setSelectedBackground}
+                      className="grid grid-cols-2 gap-2"
+                    >
+                      {MAP_BACKGROUNDS.map((bg) => (
+                        <Label
+                          key={bg}
+                          htmlFor={bg}
+                          className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center relative"
+                        >
+                          <RadioGroupItem value={bg} id={bg} className="sr-only" />
+                          <Image
+                            src={bg}
+                            alt="Map Background Sprite"
+                            width={120}
+                            height={70}
+                            className="rounded-md"
+                            data-ai-hint={MAP_BACKGROUND_HINTS[bg]}
+                          />
+                        </Label>
+                      ))}
+                    </RadioGroup>
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -129,6 +187,9 @@ export function GameScreen() {
                 </li>
                 <li>
                   <span className="font-semibold w-24 inline-block">Place Enemy:</span> Click (in Edit Mode)
+                </li>
+                 <li>
+                  <span className="font-semibold w-24 inline-block">Change BG:</span> Select BG (in Edit Mode)
                 </li>
                 <li>
                   <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />Delete Enemy:</span> Shift + Click on Enemy

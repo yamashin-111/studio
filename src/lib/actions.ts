@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, deleteDoc, getDoc, setDoc } from 'firebase/firestore';
 
 const EnemySchema = z.object({
   pos: z.object({
@@ -17,7 +17,15 @@ const EnemySchema = z.object({
 
 export type EnemyData = z.infer<typeof EnemySchema> & { id: string };
 
+const MapSchema = z.object({
+    backgroundSrc: z.string(),
+});
+
+export type MapData = z.infer<typeof MapSchema>;
+
 const enemiesCollection = collection(db, "enemies");
+const mapsCollection = collection(db, "maps");
+const DEFAULT_BACKGROUND = "https://placehold.co/1280x720.png?text=Grassy+Plains";
 
 export async function getEnemies(mapId: string): Promise<EnemyData[]> {
   try {
@@ -44,24 +52,40 @@ export async function addEnemy(enemy: Omit<EnemyData, 'id'>): Promise<string> {
   }
 }
 
-export async function updateEnemyPosition(id: string, x: number, y: number) {
-  try {
-    const enemyRef = doc(db, "enemies", id);
-    await updateDoc(enemyRef, {
-      "pos.x": x,
-      "pos.y": y,
-    });
-  } catch (error) {
-    console.error("Error updating enemy position: ", error);
-    throw new Error("Failed to update enemy position");
-  }
-}
-
 export async function deleteEnemy(id: string) {
     try {
         await deleteDoc(doc(db, "enemies", id));
     } catch (error) {
         console.error("Error deleting enemy: ", error);
         throw new Error("Failed to delete enemy");
+    }
+}
+
+export async function getMapData(mapId: string): Promise<MapData> {
+    try {
+        const mapRef = doc(db, "maps", mapId);
+        const docSnap = await getDoc(mapRef);
+
+        if (docSnap.exists()) {
+            return docSnap.data() as MapData;
+        } else {
+            // Create default map data if it doesn't exist
+            const defaultMapData: MapData = { backgroundSrc: DEFAULT_BACKGROUND };
+            await setDoc(mapRef, defaultMapData);
+            return defaultMapData;
+        }
+    } catch (error) {
+        console.error("Error fetching map data: ", error);
+        return { backgroundSrc: DEFAULT_BACKGROUND };
+    }
+}
+
+export async function updateMapData(mapId: string, data: Partial<MapData>) {
+    try {
+        const mapRef = doc(db, "maps", mapId);
+        await updateDoc(mapRef, data);
+    } catch (error) {
+        console.error("Error updating map data: ", error);
+        throw new Error("Failed to update map data");
     }
 }

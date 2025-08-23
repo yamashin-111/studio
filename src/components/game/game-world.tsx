@@ -13,7 +13,7 @@ import {
   PLAYER_MAX_HEALTH, 
   ENEMY_MAX_HEALTH 
 } from "./game-elements";
-import { getEnemies, addEnemy, deleteEnemy, EnemyData } from "@/lib/actions";
+import { getEnemies, addEnemy, deleteEnemy, EnemyData, getMapData, MapData } from "@/lib/actions";
 import { Compass } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -59,11 +59,21 @@ type Direction = "up" | "down" | "left" | "right";
 interface GameWorldProps {
   isEditMode: boolean;
   selectedSprite: string;
+  selectedBackground: string;
+  onMapDataUpdate: (mapId: string, backgroundSrc: string) => Promise<void>;
+  onCurrentMapDataChange: (mapData: MapData) => void;
 }
 
-export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
+export function GameWorld({ 
+    isEditMode, 
+    selectedSprite, 
+    selectedBackground,
+    onMapDataUpdate,
+    onCurrentMapDataChange
+}: GameWorldProps) {
   const { user } = useAuth();
   const [mapCoord, setMapCoord] = useState<MapCoord>({ x: 1, y: 1 });
+  const [mapData, setMapData] = useState<MapData | null>(null);
   const [playerPos, setPlayerPos] = useState<Position>({ x: 50, y: 50 });
   const [playerHealth, setPlayerHealth] = useState(PLAYER_MAX_HEALTH);
   const [playerImage, setPlayerImage] = useState(PLAYER_IDLE_DOWN_IMG);
@@ -82,12 +92,25 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
   const mapId = `${mapCoord.x}-${mapCoord.y}`;
 
   useEffect(() => {
-    async function fetchEnemies() {
+    async function fetchMapAndEnemies() {
+        const currentMapData = await getMapData(mapId);
+        setMapData(currentMapData);
+        onCurrentMapDataChange(currentMapData);
+        
         const fetchedEnemies = await getEnemies(mapId);
         setEnemies(fetchedEnemies);
     }
-    fetchEnemies();
-  }, [mapId]);
+    fetchMapAndEnemies();
+  }, [mapId, onCurrentMapDataChange]);
+  
+  useEffect(() => {
+    if (isEditMode && mapData && selectedBackground !== mapData.backgroundSrc) {
+        onMapDataUpdate(mapId, selectedBackground).then(() => {
+            setMapData(prev => prev ? { ...prev, backgroundSrc: selectedBackground } : null);
+        });
+    }
+  }, [isEditMode, selectedBackground, mapId, mapData, onMapDataUpdate]);
+
 
   const attack = useCallback(() => {
     if (isAttacking || isEditMode || !user) return;
@@ -300,6 +323,8 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
       );
   }
 
+  const backgroundSrc = mapData ? mapData.backgroundSrc : "https://placehold.co/1280x720.png?text=Loading...";
+
   return (
     <Card className="w-full h-full shadow-lg border-accent/50">
       <div 
@@ -308,7 +333,7 @@ export function GameWorld({ isEditMode, selectedSprite }: GameWorldProps) {
         onClick={handleGameAreaClick}
         style={{ cursor: isEditMode ? 'copy' : 'default' }}
       >
-        <Image src={`https://placehold.co/1280x720.png?text=Map+${mapId}`} layout="fill" objectFit="cover" alt="Grassy plains game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
+        <Image src={backgroundSrc} layout="fill" objectFit="cover" alt="Game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
         <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} imageSrc={enemy.imageSrc} />
