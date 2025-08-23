@@ -9,14 +9,18 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, LogIn, UserPlus } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Loader2, LogIn, UserPlus, Mail } from "lucide-react";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -54,7 +58,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [activeTab, setActiveTab] = useState("login");
+  const [isProcessingGoogle, setIsProcessingGoogle] = useState(false);
 
   useEffect(() => {
     if (!loading && user) {
@@ -81,18 +85,17 @@ export default function LoginPage() {
   
   const handleGoogleSignIn = async () => {
     setError(null);
-    setIsProcessing(true);
+    setIsProcessingGoogle(true);
     try {
         await signInWithGoogle();
     } catch (err: any) {
          setError(err.message || "Failed to sign in with Google.");
     } finally {
-        setIsProcessing(false);
+        setIsProcessingGoogle(false);
     }
   }
 
-  const onTabChange = (value: string) => {
-    setActiveTab(value);
+  const onAccordionChange = () => {
     setError(null);
     setEmail("");
     setPassword("");
@@ -114,92 +117,64 @@ export default function LoginPage() {
            <h1 className="text-4xl font-bold font-headline text-primary">
             Mana Saga
           </h1>
-          <p className="text-muted-foreground mt-2">Welcome back to your adventure!</p>
+          <p className="text-muted-foreground mt-2">Welcome to your adventure!</p>
         </div>
-        <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login"><LogIn className="mr-2 h-4 w-4" /> Login</TabsTrigger>
-            <TabsTrigger value="signup"><UserPlus className="mr-2 h-4 w-4" /> Sign Up</TabsTrigger>
-          </TabsList>
-          <TabsContent value="login">
-            <Card>
-              <CardHeader>
-                <CardTitle>Login</CardTitle>
+        <Card>
+            <CardHeader>
+                <CardTitle>Login or Sign Up</CardTitle>
                 <CardDescription>
-                  Enter your credentials to access your account.
+                  Join the adventure with your Google account or email.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email-login">Email</Label>
-                  <Input id="email-login" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password-login">Password</Label>
-                  <Input id="password-login" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                </div>
-              </CardContent>
-              <CardFooter className="flex-col items-stretch gap-4">
-                {error && <p className="text-sm text-destructive text-center">{error}</p>}
-                <Button onClick={() => handleAuthAction('login')} disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <LogIn className="mr-2 h-4 w-4"/>} Login
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle || isProcessing}>
+                 {isProcessingGoogle ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Continue with Google
                 </Button>
+
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-card px-2 text-muted-foreground">
-                      Or continue with
+                      Or
                     </span>
                   </div>
                 </div>
-                <Button variant="outline" onClick={handleGoogleSignIn} disabled={isProcessing}>
-                 {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Google
-                </Button>
-              </CardFooter>
-            </Card>
-          </TabsContent>
-          <TabsContent value="signup">
-            <Card>
-              <CardHeader>
-                <CardTitle>Sign Up</CardTitle>
-                <CardDescription>
-                  Create a new account to start your journey.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email-signup">Email</Label>
-                  <Input id="email-signup" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password-signup">Password</Label>
-                  <Input id="password-signup" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                </div>
-              </CardContent>
-              <CardFooter className="flex-col items-stretch gap-4">
-                {error && <p className="text-sm text-destructive text-center">{error}</p>}
-                <Button onClick={() => handleAuthAction('signup')} disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4"/>} Sign Up
-                </Button>
-                 <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                      Or continue with
-                    </span>
-                  </div>
-                </div>
-                <Button variant="outline" onClick={handleGoogleSignIn} disabled={isProcessing}>
-                 {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Google
-                </Button>
-              </CardFooter>
-            </Card>
-          </TabsContent>
-        </Tabs>
+
+                <Accordion type="single" collapsible className="w-full" onValueChange={onAccordionChange}>
+                    <AccordionItem value="email-auth">
+                        <AccordionTrigger>
+                            <div className="flex items-center gap-2">
+                                <Mail />
+                                <span>Continue with Email</span>
+                            </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="pt-4 space-y-4">
+                             <div className="space-y-2">
+                                <Label htmlFor="email-login">Email</Label>
+                                <Input id="email-login" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                                </div>
+                                <div className="space-y-2">
+                                <Label htmlFor="password-login">Password</Label>
+                                <Input id="password-login" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                                </div>
+                                {error && <p className="text-sm text-destructive text-center">{error}</p>}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Button onClick={() => handleAuthAction('login')} disabled={isProcessing || isProcessingGoogle}>
+                                        {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <LogIn className="mr-2 h-4 w-4"/>} Login
+                                    </Button>
+                                    <Button variant="secondary" onClick={() => handleAuthAction('signup')} disabled={isProcessing || isProcessingGoogle}>
+                                        {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4"/>} Sign Up
+                                    </Button>
+                                </div>
+                        </AccordionContent>
+                    </AccordionItem>
+                </Accordion>
+
+
+            </CardContent>
+        </Card>
       </div>
     </div>
   );
