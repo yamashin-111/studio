@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { GameWorld } from "@/components/game/game-world";
 import {
   Card,
@@ -24,13 +24,24 @@ export function GameScreen() {
   const [selectedEnemySprite, setSelectedEnemySprite] = useState(ENEMY_SPRITES[0]);
   const { user, signOut } = useAuth();
 
-  const handleEditModeChange = (checked: boolean) => {
-    setIsEditMode(checked);
-  }
-
   const canEdit = useMemo(() => {
+    // Check if the user is authenticated and if the provider is 'password'
     return user?.providerData?.some(p => p.providerId === 'password') ?? false;
   }, [user]);
+
+  const handleEditModeChange = (checked: boolean) => {
+    if (canEdit) {
+      setIsEditMode(checked);
+    }
+  }
+
+  // If user is not an editor, make sure edit mode is off.
+  useEffect(() => {
+    if (!canEdit) {
+      setIsEditMode(false);
+    }
+  }, [canEdit]);
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
@@ -67,10 +78,11 @@ export function GameScreen() {
                   checked={isEditMode}
                   onCheckedChange={handleEditModeChange}
                   disabled={!canEdit}
+                  aria-label={canEdit ? "Toggle edit mode" : "Edit mode disabled for your account type"}
                 />
                 <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>Edit Mode</Label>
               </div>
-              {(isEditMode && canEdit) && (
+              {isEditMode && canEdit && (
                 <div>
                   <Label className="mb-2 block">Enemy Sprite</Label>
                   <RadioGroup
