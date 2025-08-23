@@ -29,19 +29,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const formatAuthError = (error: AuthError): string => {
     switch (error.code) {
         case 'auth/invalid-email':
-            return 'The email address is not valid.';
+            return 'メールアドレスの形式が正しくありません。';
         case 'auth/user-disabled':
-            return 'This user account has been disabled.';
+            return 'このユーザーアカウントは無効になっています。';
         case 'auth/user-not-found':
-            return 'No user found with this email.';
+            return 'このメールアドレスのユーザーが見つかりません。';
         case 'auth/wrong-password':
-            return 'Incorrect password. Please try again.';
+            return 'パスワードが間違っています。もう一度お試しください。';
         case 'auth/email-already-in-use':
-            return 'This email address is already in use by another account.';
+            return 'このメールアドレスは既に使用されています。';
         case 'auth/weak-password':
-            return 'The password is too weak. Please use a stronger password.';
+            return 'パスワードが弱すぎます。もっと強力なパスワードを使用してください。';
         default:
-            return `An unknown error occurred: ${error.message}`;
+            return `不明なエラーが発生しました: ${error.message}`;
     }
 }
 
@@ -68,8 +68,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.error("Error signing in with Google", error);
       toast({
           variant: "destructive",
-          title: "Login Failed",
-          description: "Could not sign in with Google. Please try again.",
+          title: "ログイン失敗",
+          description: "Googleでサインインできませんでした。もう一度お試しください。",
       });
       throw error;
     }
@@ -101,8 +101,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.error("Error signing out", error);
        toast({
           variant: "destructive",
-          title: "Logout Failed",
-          description: "Could not sign out. Please try again.",
+          title: "ログアウト失敗",
+          description: "ログアウトできませんでした。もう一度お試しください。",
       });
     }
   };

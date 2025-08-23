@@ -30,7 +30,7 @@ export const Player = ({ pos, isAttacking, imageSrc }: { pos: Position; isAttack
       transform: isAttacking ? 'scale(1.1)' : 'scale(1)',
       zIndex: 10,
     }}
-    aria-label="Player Character"
+    aria-label="プレイヤーキャラクター"
   >
     <Image
         src={imageSrc}
@@ -63,7 +63,7 @@ export const EnemyCharacter = ({ pos, health, imageSrc }: { pos: Position, healt
       height: ENEMY_SIZE,
       opacity: health > 0 ? 1 : 0,
     }}
-    aria-label="Enemy"
+    aria-label="敵キャラクター"
   >
     <Image
         src={imageSrc}
@@ -72,14 +72,14 @@ export const EnemyCharacter = ({ pos, health, imageSrc }: { pos: Position, healt
         height={ENEMY_SIZE}
         className="rounded-md"
     />
-    <Progress value={(health / ENEMY_MAX_HEALTH) * 100} className="absolute -top-3 w-full h-1 bg-muted/50" aria-label={`Enemy health: ${health}`} />
+    <Progress value={(health / ENEMY_MAX_HEALTH) * 100} className="absolute -top-3 w-full h-1 bg-muted/50" aria-label={`敵の体力: ${health}`} />
   </div>
 );
 
 export const HUD = ({ health }: { health: number }) => (
   <div className="absolute top-4 left-4 flex items-center gap-2 p-2 bg-card/80 rounded-lg shadow-lg z-20">
     <Heart className="text-red-500 fill-current" />
-    <Progress value={(health / PLAYER_MAX_HEALTH) * 100} className="w-40" aria-label={`Player health: ${health} out of ${PLAYER_MAX_HEALTH}`} />
+    <Progress value={(health / PLAYER_MAX_HEALTH) * 100} className="w-40" aria-label={`プレイヤーの体力: ${health}/${PLAYER_MAX_HEALTH}`} />
     <span className="font-bold text-sm tabular-nums">{health}/{PLAYER_MAX_HEALTH}</span>
   </div>
 );

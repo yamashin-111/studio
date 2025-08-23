@@ -75,7 +75,7 @@ function EmailPasswordForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor={`email-${action}`}>Email</Label>
+        <Label htmlFor={`email-${action}`}>メールアドレス</Label>
         <Input
           id={`email-${action}`}
           type="email"
@@ -87,7 +87,7 @@ function EmailPasswordForm({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`password-${action}`}>Password</Label>
+        <Label htmlFor={`password-${action}`}>パスワード</Label>
         <Input
           id={`password-${action}`}
           type="password"
@@ -125,7 +125,7 @@ export default function LoginPage() {
     try {
         await signInWithGoogle();
     } catch (err: any) {
-         setError(err.message || "Failed to sign in with Google.");
+         setError(err.message || "Googleでのサインインに失敗しました。");
     } finally {
         setIsProcessingGoogle(false);
     }
@@ -169,35 +169,35 @@ export default function LoginPage() {
       <div className="w-full max-w-md mx-4">
         <div className="text-center mb-6">
            <h1 className="text-4xl font-bold font-headline text-primary">
-            Mana Saga
+            マナ・サーガ
           </h1>
-          <p className="text-muted-foreground mt-2">Welcome to your adventure!</p>
+          <p className="text-muted-foreground mt-2">冒険へようこそ！</p>
         </div>
         <Card>
             <CardHeader>
-                <CardTitle>Login or Sign Up</CardTitle>
+                <CardTitle>ログインまたは新規登録</CardTitle>
                 <CardDescription>
-                  Join the adventure to continue.
+                  冒険を続けるにはログインしてください。
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                  <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle || isProcessingEmail}>
-                 {isProcessingGoogle ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Continue with Google
+                 {isProcessingGoogle ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Googleで続ける
                 </Button>
                 
                 <Accordion type="single" collapsible className="w-full">
                   <AccordionItem value="item-1">
-                    <AccordionTrigger>Continue with Email</AccordionTrigger>
+                    <AccordionTrigger>メールアドレスで続ける</AccordionTrigger>
                     <AccordionContent>
                       <Tabs defaultValue="login" className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
-                          <TabsTrigger value="login">Login</TabsTrigger>
-                          <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                          <TabsTrigger value="login">ログイン</TabsTrigger>
+                          <TabsTrigger value="signup">新規登録</TabsTrigger>
                         </TabsList>
                         <TabsContent value="login" className="pt-4">
                            <EmailPasswordForm 
                             action="login"
-                            buttonText="Login"
+                            buttonText="ログイン"
                             onSubmit={handleEmailSignIn}
                             isProcessing={isProcessingEmail}
                            />
@@ -205,7 +205,7 @@ export default function LoginPage() {
                         <TabsContent value="signup" className="pt-4">
                            <EmailPasswordForm 
                             action="signup"
-                            buttonText="Sign Up"
+                            buttonText="新規登録"
                             onSubmit={handleEmailSignUp}
                             isProcessing={isProcessingEmail}
                            />

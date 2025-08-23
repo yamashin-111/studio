@@ -310,7 +310,7 @@ export function GameWorld({
   const MapIndicator = () => (
     <div className="absolute top-4 right-4 flex items-center gap-2 p-2 bg-card/80 rounded-lg shadow-lg z-20">
         <Compass className="text-primary"/>
-        <span className="font-bold text-sm tabular-nums">MAP: ({mapCoord.x}, {mapCoord.y})</span>
+        <span className="font-bold text-sm tabular-nums">マップ: ({mapCoord.x}, {mapCoord.y})</span>
     </div>
   );
 
@@ -318,12 +318,12 @@ export function GameWorld({
   if (gameOver) {
       return (
           <Card className="aspect-video w-full flex items-center justify-center bg-background">
-              <h2 className="text-4xl font-bold text-destructive font-headline">Game Over</h2>
+              <h2 className="text-4xl font-bold text-destructive font-headline">ゲームオーバー</h2>
           </Card>
       );
   }
 
-  const backgroundSrc = mapData ? mapData.backgroundSrc : "https://placehold.co/1280x720.png?text=Loading...";
+  const backgroundSrc = mapData ? mapData.backgroundSrc : "https://placehold.co/1280x720.png?text=読み込み中...";
 
   return (
     <Card className="w-full h-full shadow-lg border-accent/50">
@@ -333,7 +333,7 @@ export function GameWorld({
         onClick={handleGameAreaClick}
         style={{ cursor: isEditMode ? 'copy' : 'default' }}
       >
-        <Image src={backgroundSrc} layout="fill" objectFit="cover" alt="Game world background" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
+        <Image src={backgroundSrc} layout="fill" objectFit="cover" alt="ゲーム世界の背景" data-ai-hint="fantasy map seamless" className="opacity-50 select-none pointer-events-none" />
         <Player pos={playerPos} isAttacking={isAttacking} imageSrc={playerImage} />
         {enemies.map((enemy) => (
           <EnemyCharacter key={enemy.id} pos={enemy.pos} health={enemy.health} imageSrc={enemy.imageSrc} />
@@ -343,7 +343,7 @@ export function GameWorld({
 
         {gameWon && !isEditMode && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-30">
-                <h2 className="text-5xl font-bold text-white animate-pulse font-headline">You Win!</h2>
+                <h2 className="text-5xl font-bold text-white animate-pulse font-headline">勝利！</h2>
             </div>
         )}
       </div>

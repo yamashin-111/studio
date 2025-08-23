@@ -71,12 +71,12 @@ export function GameScreen() {
     <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
       <header className="p-4 border-b border-border/50 shadow-sm bg-background/80 backdrop-blur-sm sticky top-0 z-20 flex items-center justify-between">
         <h1 className="text-3xl font-bold font-headline text-primary">
-          Mana Saga
+          マナ・サーガ
         </h1>
         <div>
           <Button onClick={signOut} variant="ghost">
             <LogOut className="mr-2 h-4 w-4" />
-            Logout
+            ログアウト
           </Button>
         </div>
       </header>
@@ -95,10 +95,10 @@ export function GameScreen() {
             <CardHeader>
               <CardTitle className="font-headline flex items-center gap-2">
                 <Pencil />
-                Editor
+                エディター
               </CardTitle>
               <CardDescription>
-                Toggle edit mode to place enemies and change map background. (Admin only)
+                編集モードを切り替えて、敵の配置やマップの背景を変更します。（管理者のみ）
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -108,14 +108,14 @@ export function GameScreen() {
                   checked={isEditMode}
                   onCheckedChange={handleEditModeChange}
                   disabled={!canEdit}
-                  aria-label={canEdit ? "Toggle edit mode" : "Edit mode disabled for your account type"}
+                  aria-label={canEdit ? "編集モードを切り替える" : "あなたのアカウントタイプでは編集モードは無効です"}
                 />
-                <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>Edit Mode</Label>
+                <Label htmlFor="edit-mode" className={!canEdit ? 'text-muted-foreground' : ''}>編集モード</Label>
               </div>
               {isEditMode && canEdit && (
                 <div className="space-y-4">
                   <div>
-                    <Label className="mb-2 block">Enemy Sprite</Label>
+                    <Label className="mb-2 block">敵のスプライト</Label>
                     <RadioGroup
                       value={selectedEnemySprite}
                       onValueChange={setSelectedEnemySprite}
@@ -130,7 +130,7 @@ export function GameScreen() {
                           <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
                           <Image
                             src={sprite}
-                            alt="Enemy Sprite"
+                            alt="敵のスプライト"
                             width={40}
                             height={40}
                             className="rounded-md"
@@ -140,7 +140,7 @@ export function GameScreen() {
                     </RadioGroup>
                   </div>
                    <div>
-                    <Label className="mb-2 block">Map Background</Label>
+                    <Label className="mb-2 block">マップの背景</Label>
                     <RadioGroup
                       value={selectedBackground}
                       onValueChange={setSelectedBackground}
@@ -155,7 +155,7 @@ export function GameScreen() {
                           <RadioGroupItem value={bg} id={bg} className="sr-only" />
                           <Image
                             src={bg}
-                            alt="Map Background Sprite"
+                            alt="マップの背景スプライト"
                             width={120}
                             height={70}
                             className="rounded-md"
@@ -173,26 +173,26 @@ export function GameScreen() {
             <CardHeader>
               <CardTitle className="font-headline flex items-center gap-2">
                 <Gamepad2 />
-                Controls
+                操作方法
               </CardTitle>
-              <CardDescription>How to play the game</CardDescription>
+              <CardDescription>ゲームの遊び方</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <span className="font-semibold w-24 inline-block">Move:</span> W, A, S, D or Arrow Keys
+                  <span className="font-semibold w-24 inline-block">移動:</span> W, A, S, D または矢印キー
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block">Attack:</span> Spacebar
+                  <span className="font-semibold w-24 inline-block">攻撃:</span> スペースバー
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block">Place Enemy:</span> Click (in Edit Mode)
+                  <span className="font-semibold w-24 inline-block">敵を配置:</span> クリック (編集モード時)
                 </li>
                  <li>
-                  <span className="font-semibold w-24 inline-block">Change BG:</span> Select BG (in Edit Mode)
+                  <span className="font-semibold w-24 inline-block">背景を変更:</span> 背景を選択 (編集モード時)
                 </li>
                 <li>
-                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />Delete Enemy:</span> Shift + Click on Enemy
+                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />敵を削除:</span> Shift + クリック (敵の上)
                 </li>
               </ul>
             </CardContent>
