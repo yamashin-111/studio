@@ -12,15 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Loader2, LogIn, UserPlus, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -52,12 +44,9 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 export default function LoginPage() {
-  const { user, loading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { user, loading, signInWithGoogle } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [isProcessingGoogle, setIsProcessingGoogle] = useState(false);
 
   useEffect(() => {
@@ -65,23 +54,6 @@ export default function LoginPage() {
       router.push("/");
     }
   }, [user, loading, router]);
-
-  const handleAuthAction = async (action: 'login' | 'signup') => {
-    setError(null);
-    setIsProcessing(true);
-    try {
-      if (action === 'login') {
-        await signInWithEmail(email, password);
-      } else {
-        await signUpWithEmail(email, password);
-      }
-      // Success will be handled by the useEffect hook
-    } catch (err: any) {
-      setError(err.message || "An error occurred. Please try again.");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
   
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -94,13 +66,6 @@ export default function LoginPage() {
         setIsProcessingGoogle(false);
     }
   }
-
-  const onAccordionChange = () => {
-    setError(null);
-    setEmail("");
-    setPassword("");
-  }
-
 
   if (loading || user) {
     return (
@@ -123,56 +88,14 @@ export default function LoginPage() {
             <CardHeader>
                 <CardTitle>Login or Sign Up</CardTitle>
                 <CardDescription>
-                  Join the adventure with your Google account or email.
+                  Join the adventure with your Google account.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                 <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle || isProcessing}>
+                 <Button className="w-full" onClick={handleGoogleSignIn} disabled={isProcessingGoogle}>
                  {isProcessingGoogle ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Continue with Google
                 </Button>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                      Or
-                    </span>
-                  </div>
-                </div>
-
-                <Accordion type="single" collapsible className="w-full" onValueChange={onAccordionChange}>
-                    <AccordionItem value="email-auth">
-                        <AccordionTrigger>
-                            <div className="flex items-center gap-2">
-                                <Mail />
-                                <span>Continue with Email</span>
-                            </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-4 space-y-4">
-                             <div className="space-y-2">
-                                <Label htmlFor="email-login">Email</Label>
-                                <Input id="email-login" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                                </div>
-                                <div className="space-y-2">
-                                <Label htmlFor="password-login">Password</Label>
-                                <Input id="password-login" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                                </div>
-                                {error && <p className="text-sm text-destructive text-center">{error}</p>}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <Button onClick={() => handleAuthAction('login')} disabled={isProcessing || isProcessingGoogle}>
-                                        {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <LogIn className="mr-2 h-4 w-4"/>} Login
-                                    </Button>
-                                    <Button variant="secondary" onClick={() => handleAuthAction('signup')} disabled={isProcessing || isProcessingGoogle}>
-                                        {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4"/>} Sign Up
-                                    </Button>
-                                </div>
-                        </AccordionContent>
-                    </AccordionItem>
-                </Accordion>
-
-
+                {error && <p className="text-sm text-destructive text-center">{error}</p>}
             </CardContent>
         </Card>
       </div>
