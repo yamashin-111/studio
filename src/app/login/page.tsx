@@ -54,6 +54,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [activeTab, setActiveTab] = useState("login");
 
   useEffect(() => {
     if (!loading && user) {
@@ -90,6 +91,13 @@ export default function LoginPage() {
     }
   }
 
+  const onTabChange = (value: string) => {
+    setActiveTab(value);
+    setError(null);
+    setEmail("");
+    setPassword("");
+  }
+
 
   if (loading || user) {
     return (
@@ -108,10 +116,10 @@ export default function LoginPage() {
           </h1>
           <p className="text-muted-foreground mt-2">Welcome back to your adventure!</p>
         </div>
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="login"><LogIn className="mr-2" /> Login</TabsTrigger>
-            <TabsTrigger value="signup"><UserPlus className="mr-2" /> Sign Up</TabsTrigger>
+            <TabsTrigger value="login"><LogIn className="mr-2 h-4 w-4" /> Login</TabsTrigger>
+            <TabsTrigger value="signup"><UserPlus className="mr-2 h-4 w-4" /> Sign Up</TabsTrigger>
           </TabsList>
           <TabsContent value="login">
             <Card>
@@ -134,20 +142,20 @@ export default function LoginPage() {
               <CardFooter className="flex-col items-stretch gap-4">
                 {error && <p className="text-sm text-destructive text-center">{error}</p>}
                 <Button onClick={() => handleAuthAction('login')} disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="animate-spin" /> : <> <LogIn className="mr-2"/> Login </>}
+                    {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <LogIn className="mr-2 h-4 w-4"/>} Login
                 </Button>
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span className="bg-card px-2 text-muted-foreground">
                       Or continue with
                     </span>
                   </div>
                 </div>
                 <Button variant="outline" onClick={handleGoogleSignIn} disabled={isProcessing}>
-                 {isProcessing ? <Loader2 className="animate-spin" /> : <> <GoogleIcon className="mr-2" /> Google </>}
+                 {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Google
                 </Button>
               </CardFooter>
             </Card>
@@ -173,20 +181,20 @@ export default function LoginPage() {
               <CardFooter className="flex-col items-stretch gap-4">
                 {error && <p className="text-sm text-destructive text-center">{error}</p>}
                 <Button onClick={() => handleAuthAction('signup')} disabled={isProcessing}>
-                    {isProcessing ? <Loader2 className="animate-spin" /> : <><UserPlus className="mr-2"/> Sign Up </>}
+                    {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4"/>} Sign Up
                 </Button>
                  <div className="relative">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span className="bg-card px-2 text-muted-foreground">
                       Or continue with
                     </span>
                   </div>
                 </div>
                 <Button variant="outline" onClick={handleGoogleSignIn} disabled={isProcessing}>
-                 {isProcessing ? <Loader2 className="animate-spin" /> : <> <GoogleIcon className="mr-2" /> Google </>}
+                 {isProcessing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <GoogleIcon className="mr-2" />} Google
                 </Button>
               </CardFooter>
             </Card>
