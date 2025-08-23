@@ -1,0 +1,126 @@
+
+"use client";
+
+import { useState } from "react";
+import { GameWorld } from "@/components/game/game-world";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Gamepad2, Pencil, Trash2, LogIn, LogOut } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import Image from "next/image";
+import { ENEMY_SPRITES } from "@/components/game/game-elements";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+
+export function GameScreen() {
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedEnemySprite, setSelectedEnemySprite] = useState(ENEMY_SPRITES[0]);
+  const { user, signOut } = useAuth();
+
+  const handleEditModeChange = (checked: boolean) => {
+    setIsEditMode(checked);
+  }
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background text-foreground font-body">
+      <header className="p-4 border-b border-border/50 shadow-sm bg-background/80 backdrop-blur-sm sticky top-0 z-20 flex items-center justify-between">
+        <h1 className="text-3xl font-bold font-headline text-primary">
+          Mana Saga
+        </h1>
+        <div>
+          <Button onClick={signOut} variant="ghost">
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
+        </div>
+      </header>
+      <main className="flex-1 grid md:grid-cols-3 gap-6 p-4 md:p-6">
+        <div className="md:col-span-2">
+          <GameWorld isEditMode={isEditMode} selectedSprite={selectedEnemySprite} />
+        </div>
+        <div className="flex flex-col gap-6">
+          <Card className="bg-card/80">
+            <CardHeader>
+              <CardTitle className="font-headline flex items-center gap-2">
+                <Pencil />
+                Editor
+              </CardTitle>
+              <CardDescription>
+                Toggle edit mode to place enemies.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-2 mb-4">
+                <Switch
+                  id="edit-mode"
+                  checked={isEditMode}
+                  onCheckedChange={handleEditModeChange}
+                />
+                <Label htmlFor="edit-mode">Edit Mode</Label>
+              </div>
+              {isEditMode && (
+                <div>
+                  <Label className="mb-2 block">Enemy Sprite</Label>
+                  <RadioGroup
+                    value={selectedEnemySprite}
+                    onValueChange={setSelectedEnemySprite}
+                    className="grid grid-cols-4 gap-2"
+                  >
+                    {ENEMY_SPRITES.map((sprite) => (
+                      <Label
+                        key={sprite}
+                        htmlFor={sprite}
+                        className="cursor-pointer rounded-md border-2 border-transparent has-[input:checked]:border-primary p-1 flex items-center justify-center"
+                      >
+                        <RadioGroupItem value={sprite} id={sprite} className="sr-only" />
+                        <Image
+                          src={sprite}
+                          alt="Enemy Sprite"
+                          width={40}
+                          height={40}
+                          className="rounded-md"
+                        />
+                      </Label>
+                    ))}
+                  </RadioGroup>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card className="bg-card/80">
+            <CardHeader>
+              <CardTitle className="font-headline flex items-center gap-2">
+                <Gamepad2 />
+                Controls
+              </CardTitle>
+              <CardDescription>How to play the game</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm">
+                <li>
+                  <span className="font-semibold w-24 inline-block">Move:</span> W, A, S, D or Arrow Keys
+                </li>
+                <li>
+                  <span className="font-semibold w-24 inline-block">Attack:</span> Spacebar
+                </li>
+                <li>
+                  <span className="font-semibold w-24 inline-block">Place Enemy:</span> Click (in Edit Mode)
+                </li>
+                <li>
+                  <span className="font-semibold w-24 inline-block text-destructive"><Trash2 className="inline-block mr-1 h-4 w-4" />Delete Enemy:</span> Shift + Click on Enemy
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
