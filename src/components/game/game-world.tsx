@@ -98,6 +98,7 @@ export function GameWorld({
   const [isAttacking, setIsAttacking] = useState(false);
   const [gameWon, setGameWon] = useState(false);
   const [gameOver, setGameOver] = useState(false);
+  const [killedEnemyIds, setKilledEnemyIds] = useState<string[]>([]);
   
   const lastAttackTime = useRef(0);
   const gameAreaRef = useRef<HTMLDivElement>(null);
@@ -156,7 +157,7 @@ export function GameWorld({
 
     // If no ally interaction, perform attack
     setIsAttacking(true);
-    const killedEnemyIds: string[] = [];
+    const newlyKilled: string[] = [];
     setEnemies(currentEnemies => 
       currentEnemies.map(enemy => {
         const distance = Math.sqrt(
@@ -167,13 +168,17 @@ export function GameWorld({
         if (distance < ATTACK_RANGE && enemy.health > 0) {
           const newHealth = Math.max(0, enemy.health - PLAYER_DAMAGE);
           if (newHealth === 0) {
-             killedEnemyIds.push(enemy.id);
+             newlyKilled.push(enemy.id);
           }
           return {...enemy, health: newHealth};
         }
         return enemy;
       })
     );
+    
+    if (newlyKilled.length > 0) {
+        setKilledEnemyIds(prev => [...prev, ...newlyKilled]);
+    }
 
     setTimeout(() => {
         setIsAttacking(false);
@@ -182,11 +187,17 @@ export function GameWorld({
             if (enemies.length > 0 && remaining.length === 0) {
                 setGameWon(true);
             }
-            killedEnemyIds.forEach(id => deleteEnemy(id));
             return remaining;
         });
     }, ATTACK_DURATION);
   }, [isAttacking, playerPos, isEditMode, enemies.length, user, allys]);
+
+  useEffect(() => {
+      if (killedEnemyIds.length > 0) {
+          killedEnemyIds.forEach(id => deleteEnemy(id));
+          setKilledEnemyIds([]);
+      }
+  }, [killedEnemyIds]);
 
   useEffect(() => {
     if (isEditMode) return;
